@@ -15,7 +15,7 @@ export interface HeroStat {
 // hardcode. An unrecognised short_name (a school-specific custom label)
 // falls back to a middling 5 rather than 0, so an odd school setup doesn't
 // read as "worst possible conduct" by default.
-const BEHAVIOUR_TIER_VALUE: Record<string, number> = {
+export const BEHAVIOUR_TIER_VALUE: Record<string, number> = {
   wz: 10, // wzorowe
   bdb: 8, // bardzo dobre
   db: 6, // dobre

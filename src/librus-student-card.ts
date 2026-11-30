@@ -11,6 +11,30 @@ import { tapAction } from "./utils/actions";
 import { numOrNull } from "./utils/format";
 import { heroSubjectStat } from "./utils/forecast";
 import { overallWithPoints } from "./utils/hero-archetypes";
+import { BEHAVIOUR_TIER_VALUE } from "./utils/hero-stats";
+
+/** Reprimands among the behaviour notices: the integration's `negative` count (0.12.55+), else from `recent` when it
+ *  lists them all, else every notice (an old integration without sentiments). Praise must not lower the score. */
+function negativeNotices(notices: HassEntityLike): number {
+  const total = Number(notices.state) || 0;
+  const negative = notices.attributes.negative;
+  if (typeof negative === "number") return negative;
+  const recent = notices.attributes.recent as { sentiment?: string | null }[] | undefined;
+  if (Array.isArray(recent) && recent.length >= total && recent.every((n) => n.sentiment !== undefined))
+    return recent.filter((n) => n.sentiment === "negative").length;
+  return total;
+}
+
+/** 0-100: the behaviour grade (wzorowe 100 … naganne 0, as Charyzma) or 100 without one, 10 down per reprimand. */
+function behaviourScore(notices: HassEntityLike | undefined, grade: HassEntityLike | undefined): number | null {
+  const hasNotices = notices !== undefined && !UNAVAILABLE.has(notices.state);
+  const hasGrade = grade !== undefined && !UNAVAILABLE.has(grade.state);
+  if (!hasNotices && !hasGrade) return null;
+  const base = hasGrade ? (BEHAVIOUR_TIER_VALUE[grade.state] ?? 5) * 10 : 100;
+  return Math.max(0, base - (hasNotices ? negativeNotices(notices) : 0) * 10);
+}
+
+type HassEntityLike = { state: string; attributes: Record<string, unknown> };
 
 interface Score {
   key: string;
@@ -74,12 +98,15 @@ export class LibrusStudentCard extends LibrusBaseCard {
       });
     }
 
-    const notices = map.behaviour_notices ? hass.states[map.behaviour_notices] : undefined;
-    if (notices && !UNAVAILABLE.has(notices.state)) {
+    const behaviour = behaviourScore(
+      map.behaviour_notices ? hass.states[map.behaviour_notices] : undefined,
+      map.behaviour_grade ? hass.states[map.behaviour_grade] : undefined
+    );
+    if (behaviour !== null) {
       scores.push({
         key: "behaviour",
         label: t(hass, "stat.behaviour_score"),
-        value: Math.max(0, 100 - Number(notices.state) * 10),
+        value: behaviour,
         colorVar: "var(--lc-brand)",
       });
     }
