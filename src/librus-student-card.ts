@@ -13,7 +13,7 @@ import { heroSubjectStat } from "./utils/forecast";
 import { overallWithPoints } from "./utils/hero-archetypes";
 import { BEHAVIOUR_TIER_VALUE } from "./utils/hero-stats";
 
-/** Reprimands among the behaviour notices: the integration's `negative` count (0.12.55+), else from `recent` when it
+/** Reprimands among the behaviour notices: the integration's `negative` count (0.12.56+), else from `recent` when it
  *  lists them all, else every notice (an old integration without sentiments). Praise must not lower the score. */
 function negativeNotices(notices: HassEntityLike): number {
   const total = Number(notices.state) || 0;
