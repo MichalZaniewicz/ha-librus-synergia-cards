@@ -202,17 +202,22 @@ export function weightedClusterAverage(
   // Schools write subject names in their own case ("wychowanie fizyczne", "Matematyka"):
   // match without regard to case, or a lower-case school never lands in any cluster.
   const wanted = new Set(names.map((n) => n.toLocaleLowerCase("pl")));
-  let weighted = 0;
+  // Each subject counts once, as on a report card: weighting by grade count
+  // let one busy subject outweigh the rest, and a point-graded subject repeat
+  // its one forecast grade once per test. `count` stays the number of grades.
+  let sum = 0;
+  let subjectsCounted = 0;
   let count = 0;
   for (const s of subjects) {
     // The name from Librus first: a subject renamed under Subject names
     // ("Maths") would match no cluster.
     const name = s.librusName ?? s.subject;
     if (!wanted.has(name.toLocaleLowerCase("pl")) || s.average === null || s.gradeCount <= 0) continue;
-    weighted += s.average * s.gradeCount;
+    sum += s.average;
+    subjectsCounted += 1;
     count += s.gradeCount;
   }
-  return count > 0 ? { avg: weighted / count, count } : null;
+  return subjectsCounted > 0 ? { avg: sum / subjectsCounted, count } : null;
 }
 
 /**
