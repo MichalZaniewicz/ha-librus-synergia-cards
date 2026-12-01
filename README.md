@@ -223,7 +223,7 @@ card supports:
 | `layout` | Weekly timetable | `grid` (rows of lesson numbers, default) or `timeline` (lessons on a time axis, with tests and trips above each day and a "now" line) |
 | `semester` | Semester in numbers, Tests this semester, Grades by subject (also `year`) | Which semester: `auto` (the current one, the default), `1` or `2` |
 | `default_view` / `views` | Grades by subject | The view it opens on: `subjects` (default), `recent` or `final`; `views` (YAML only) limits the tabs shown, e.g. `[subjects, final]` |
-| `subject_sort` | Grades by subject | Order of the subjects: `name` (alphabetical, default), `average` (best first) or `recent` (graded most recently first) |
+| `subject_sort` | Grades by subject | Order of the subjects: `name` (alphabetical, default), `average` (best first), `average_asc` (weakest first) or `recent` (graded most recently first). A subject graded in points is ranked by its percentage on the grade scale, through its point thresholds |
 | `show_dates` | Grades by subject | Show the date under every grade chip (also a chip on the card) - off by default |
 | `hide_weights` | Grades by subject | Leave the weight digit off the chips - off by default |
 | `show_empty` | Grades by subject | Also list subjects that have no grades yet - off by default |

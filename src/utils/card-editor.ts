@@ -231,6 +231,7 @@ const VIEW_OPTIONS: { value: string; label: TranslationKey }[] = [
 const SUBJECT_SORT_OPTIONS: { value: string; label: TranslationKey }[] = [
   { value: "name", label: "subject_sort.name" },
   { value: "average", label: "subject_sort.average" },
+  { value: "average_asc", label: "subject_sort.average_asc" },
   { value: "recent", label: "subject_sort.recent" },
 ];
 

@@ -133,7 +133,7 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   /** Grades by subject: which tabs to show (YAML only; one entry = no tabs). */
   views?: ("subjects" | "recent" | "final")[];
   /** Grades by subject: the order of the subjects ("name" default). */
-  subject_sort?: "name" | "average" | "recent";
+  subject_sort?: "name" | "average" | "average_asc" | "recent";
   /** Grades by subject: show the dates under the grades from the start. */
   show_dates?: boolean;
   /** Grades by subject: no weight digit on the grades. */

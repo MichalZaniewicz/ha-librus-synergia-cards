@@ -366,22 +366,42 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     return numOrNull(o.state);
   }
 
+  /** A subject's standing on the 1-6 grade scale, so a subject graded in
+   * points can be ranked among the others: its percentage goes through the
+   * subject's own point thresholds (the minimum % for a 2, 3, 4, 5 and 6),
+   * linearly between them - 74% with thresholds 70 and 90 is about 4.2.
+   * Without thresholds the percentage maps onto 1-6 directly. */
+  private _gradeScale(s: Subj, period: Period, overall?: Record<string, unknown>): number | null {
+    const { avg, pct } = this._average(s, period, overall);
+    if (avg !== null) return avg;
+    if (pct === null) return null;
+    const raw = s.attrs.point_thresholds;
+    const th = Array.isArray(raw) ? raw.map(Number).filter((n) => Number.isFinite(n)) : [];
+    if (th.length >= 5 && th[0] > 0) {
+      if (pct < th[0]) return 1 + Math.max(0, pct) / th[0];
+      for (let i = 0; i < th.length - 1; i++) {
+        if (pct < th[i + 1]) return 2 + i + (pct - th[i]) / (th[i + 1] - th[i] || 1);
+      }
+      return 1 + th.length;
+    }
+    return 1 + (Math.min(100, Math.max(0, pct)) / 100) * 5;
+  }
+
   /** Order of the subjects (the `subject_sort` option). */
   private _sorted(model: Model, period: Period, overall?: Record<string, unknown>): Subj[] {
     const lang = this.hass!.language;
     const byName = (a: Subj, b: Subj): number => a.subject.localeCompare(b.subject, lang);
     const sort = this._config?.subject_sort ?? "name";
     const list = [...model.subjects];
-    if (sort === "average") {
-      const key = (s: Subj): number | null => {
-        const { avg, pct } = this._average(s, period, overall);
-        return avg !== null ? avg / 6 : pct !== null ? pct / 100 : null;
-      };
+    if (sort === "average" || sort === "average_asc") {
+      // Weakest first (average_asc) or best first (average); subjects with
+      // no average yet go last either way.
+      const dir = sort === "average_asc" ? 1 : -1;
       return list.sort((a, b) => {
-        const ka = key(a);
-        const kb = key(b);
+        const ka = this._gradeScale(a, period, overall);
+        const kb = this._gradeScale(b, period, overall);
         if (ka === null || kb === null) return ka === kb ? byName(a, b) : ka === null ? 1 : -1;
-        return kb - ka || byName(a, b);
+        return dir * (ka - kb) || byName(a, b);
       });
     }
     if (sort === "recent") {
