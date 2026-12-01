@@ -22,12 +22,22 @@ import {
 } from "./utils/grade-filters";
 import { t, tCount, type TranslationKey } from "./utils/localize";
 import type { SubjectEntity } from "./utils/entities";
+import { gbsExpandStyles, gbsMonthsStyles } from "./utils/gbs-layout-styles";
+import { monthIndex, periodMonths, type MonthCols } from "./utils/gbs-months";
+import { monthLabel } from "./utils/months";
 
 type View = "subjects" | "recent" | "final";
 type Period = 1 | 2 | "year";
+/** The look of the Subjects view: every grade as a chip, unfoldable subjects, a grid of months. */
+type Layout = "list" | "expand" | "months";
 
 const VIEWS: View[] = ["subjects", "recent", "final"];
 const DEFAULT_MAX = 15;
+/** Expandable subjects: grades shown before "Show all", and the count from which that button appears. */
+const XP_FIRST = 8;
+const XP_BUTTON_FROM = 10;
+/** Expandable subjects: newest grades in a folded subject's row (3 when one is a point grade). */
+const XP_PREVIEW = 4;
 
 /** One grade of a subject, with its place in the subject's sorted year. */
 interface Row {
@@ -58,6 +68,9 @@ interface Model {
   subjects: Subj[];
   /** Last day of the first semester ("YYYY-MM-DD"), if the class sensor has it. */
   first?: string;
+  /** First and last day of the school year, if the sensors have them (the month columns). */
+  start?: string;
+  end?: string;
   /** The semester that is running (or the last one), from the sensors. */
   current: 1 | 2;
   /** "forecast" lines apply to the first semester, or to the second/whole year. */
@@ -181,6 +194,10 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
   @state() private _recentLimit = 0;
   /** Roving tab stop of every subject's row of grades (subject -> row index). */
   @state() private _rove: Record<string, number> = {};
+  /** Unfolded subjects of the expand layout (entity ids). Always replaced, never mutated. */
+  @state() private _expanded: ReadonlySet<string> = new Set();
+  /** Unfolded subjects that show every grade instead of the newest few. */
+  @state() private _showAll: ReadonlySet<string> = new Set();
 
   private _color: (subject?: string | null) => string | undefined = () => undefined;
   private _lastSubjectCount = 0;
@@ -207,6 +224,8 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     this._period = undefined;
     this._open = undefined;
     this._recentLimit = 0;
+    this._expanded = new Set();
+    this._showAll = new Set();
   }
 
   public connectedCallback(): void {
@@ -223,7 +242,15 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
   }
 
   public getCardSize(): number {
-    return Math.max(4, Math.min(30, 2 + (this._lastSubjectCount || 7) * 2));
+    const n = this._lastSubjectCount || 7;
+    if (this._layout === "months") return Math.max(4, Math.min(30, 3 + n * 2));
+    return Math.max(4, Math.min(30, 2 + n * 2));
+  }
+
+  /** Only the Subjects view has layouts; anything unknown (a `grid` copied from the timetable) is the list. */
+  private get _layout(): Layout {
+    const l = this._config?.layout;
+    return l === "expand" || l === "months" ? l : "list";
   }
 
   private _views(config: LibrusCardConfig | undefined): View[] {
@@ -246,10 +273,12 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
       [config, cls, overall, forecast, new Date().toDateString(), ...entities.map((s) => hass.states[s.entityId])],
       () => {
         const summary = overall?.attributes.semester_summary as
-          | { current?: number; semesters?: Record<string, { end?: string }> }
+          | { current?: number; semesters?: Record<string, { start?: string; end?: string }> }
           | undefined;
         const first =
           str(cls?.attributes.first_semester_end) ?? str(summary?.semesters?.["1"]?.end) ?? undefined;
+        const start = str(cls?.attributes.school_year_start) ?? str(summary?.semesters?.["1"]?.start) ?? undefined;
+        const end = str(cls?.attributes.school_year_end) ?? str(summary?.semesters?.["2"]?.end) ?? undefined;
         const today = isoDate(new Date());
         const basis = forecast?.attributes.basis;
         const fromCalendar: 1 | 2 = first && today > first ? 2 : 1;
@@ -265,6 +294,8 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         return {
           subjects: entities.map((s) => this._subject(s, first, current)),
           first,
+          start,
+          end,
           current,
           forecastFor,
           weighted: overall?.attributes.average_mode !== "arithmetic",
@@ -465,7 +496,10 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         : view === "recent"
           ? this._recentView(model, shown, period)
           : this._finalView(model, shown, resolved.map, overall);
-    const scroll = this._config.list_height ? html`<div class="scroll-list">${body.main}</div>` : body.main;
+    // Expandable subjects widen their open block by 8 px on both sides: the scrolling box
+    // has to leave room for that (`xscroll`), or the block's background would be clipped.
+    const scrollCls = view === "subjects" && this._layout === "expand" ? "scroll-list xscroll" : "scroll-list";
+    const scroll = this._config.list_height ? html`<div class=${scrollCls}>${body.main}</div>` : body.main;
 
     return html`
       <ha-card class="static" @keydown=${this._onCardKey}>
@@ -529,7 +563,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     if (view === "final") return nothing;
     const hass = this.hass!;
     const periods: Period[] = model.first ? [1, 2, "year"] : [];
-    const dates = view === "subjects";
+    const dates = view === "subjects" && this._layout === "list";
     if (!periods.length && !dates) return nothing;
     return html`
       <div class="filters">
@@ -574,6 +608,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     this._period = p;
     this._open = undefined;
     this._recentLimit = 0;
+    this._showAll = new Set();
   }
 
   private _toggleDates = (): void => {
@@ -598,8 +633,21 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
   };
 
   private _onCardKey = (ev: KeyboardEvent): void => {
-    if (ev.key !== "Escape" || !this._open) return;
-    this._close(true);
+    if (ev.key !== "Escape") return;
+    if (this._open) {
+      this._close(true);
+      return;
+    }
+    // Expandable subjects: a second Escape folds the subject the focus is in (its body).
+    if (this._layout !== "expand") return;
+    // Only from inside the body (a grade row, the "show all" button): Escape on the head
+    // (or in some other field of the card) must not fold the subject by accident.
+    const target = ev.target as HTMLElement | null;
+    if (!target?.closest(".xbody")) return;
+    const id = target.closest<HTMLElement>(".xrow")?.dataset.sid;
+    if (!id || !this._expanded.has(id)) return;
+    this._fold(id);
+    this._focusAfter = { id, idx: -1 };
   };
 
   private _close(refocus: boolean): void {
@@ -625,13 +673,17 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
   private _placeArrow(): void {
     const root = this.renderRoot;
     if (!root) return;
-    const chip = root.querySelector<HTMLElement>(".gc.sel");
+    // Chip and box share one positioned ancestor (the subject's row); in the list the
+    // box starts at its left edge (offsetLeft 0), in the other layouts it is indented.
+    const chip = root.querySelector<HTMLElement>(".gc.sel, .grow.sel .grade-chip");
     const box = root.querySelector<HTMLElement>(".explain.grade");
-    if (chip && box) box.style.setProperty("--x", `${chip.offsetLeft + chip.offsetWidth / 2}px`);
+    if (chip && box && chip.offsetParent === box.offsetParent) {
+      box.style.setProperty("--x", `${chip.offsetLeft - box.offsetLeft + chip.offsetWidth / 2}px`);
+    }
   }
 
   private _headButton(id: string): HTMLElement | null {
-    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".shead")) {
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".shead, .xhead")) {
       if (el.dataset.sid === id) return el;
     }
     return null;
@@ -649,7 +701,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
   }
 
   private _chipButton(id: string, idx: number): HTMLElement | null {
-    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".gc")) {
+    for (const el of this.renderRoot.querySelectorAll<HTMLElement>(".gc, .grow")) {
       if (el.dataset.sid === id && el.dataset.i === String(idx)) return el;
     }
     return null;
@@ -731,8 +783,9 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     return formatNumber(g.weight, this.hass!.language, { maximumFractionDigits: 1 });
   }
 
-  /** The grade as a chip. `plain` leaves out the weight digit (detail panel, Latest). */
-  private _chip(s: Subj, g: GradeLogEntry, plain = false): TemplateResult {
+  /** The grade as a chip. `plain` leaves out the weight digit (detail panel, Latest).
+   * `compact` makes a point grade just its percentage ("83%"). */
+  private _chip(s: Subj, g: GradeLogEntry, plain = false, compact = false): TemplateResult {
     const counted = !notCounted(g);
     const weightText = this._weightText(g);
     const showWeight =
@@ -756,6 +809,14 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
       .filter(Boolean)
       .join(" ");
     const pct = g.points && g.percentage !== null && g.percentage !== undefined ? Math.round(g.percentage) : undefined;
+    if (compact && g.points && pct === undefined) {
+      // A point grade without a percentage: just the points earned ("8"); "8/10" is in the details.
+      const earned = this._val(g).split("/")[0].trim();
+      return html`<span class=${classes}><span class="pv">${earned}</span>${!counted ? html`<sup>*</sup>` : nothing}</span>`;
+    }
+    if (compact && pct !== undefined) {
+      return html`<span class=${classes}><span class="pv">${pct}<span class="pc">%</span></span>${!counted ? html`<sup>*</sup>` : nothing}</span>`;
+    }
     return html`<span class=${classes}
       >${this._val(g)}${pct !== undefined ? html`<small>${pct}%</small>` : nothing}${!counted ? html`<sup>*</sup>` : nothing}${showWeight
         ? html`<i class="w ${weightText!.length > 2 ? "w-long" : ""}">${weightText}</i>`
@@ -851,27 +912,45 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     const hass = this.hass!;
     const names = new Map<string, number>();
     for (const s of shown) names.set(s.subject, (names.get(s.subject) ?? 0) + 1);
+    const layout = this._layout;
     let any = false;
     const used = new Set<string>();
-    const rowsHtml = shown.map((s) => {
+    // ---- view: subjects (months): the columns are the same for every subject
+    const cols = layout === "months" ? this._monthCols(model, shown, period) : undefined;
+    const rowsHtml = shown.map((s, n) => {
       const rows = s.rows.filter((r) => this._inPeriod(r, period));
       if (rows.length) any = true;
-      for (const r of rows) this._legendUse(r.g, used);
       const fins = this._fins(s, period);
       if (fins.some((f) => f.prop)) used.add("prop");
-      return this._subjectRow(model, s, rows, period, this._average(s, period, overall), fins, (names.get(s.subject) ?? 0) > 1);
+      const average = this._average(s, period, overall);
+      const showTeacher = (names.get(s.subject) ?? 0) > 1;
+      // ---- view: subjects (expand): one folded line per subject, see _expandRow
+      if (layout === "expand") return this._expandRow(model, s, rows, period, average, fins, showTeacher, n, used);
+      for (const r of rows) this._legendUse(r.g, used, layout === "list");
+      return this._subjectRow(model, s, rows, period, average, fins, showTeacher, cols);
     });
+    const cls =
+      layout === "expand"
+        ? "subjects xp"
+        : layout === "months"
+          ? `subjects bymonth ${period === "year" ? "y" : ""}`
+          : null;
     return {
       main: html`
         ${any ? nothing : html`<div class="empty-line top">${t(hass, "card.grades_by_subject.empty_period_all")}</div>`}
-        <div class="subjects ${this._dates ? "dates" : ""}">${rowsHtml}</div>
+        ${cls === null
+          ? html`<div class="subjects ${this._dates ? "dates" : ""}">${rowsHtml}</div>`
+          : html`<div class=${cls} style=${cols ? `--n:${cols.months.length}` : nothing}>
+              ${cols && any ? this._monthHead(cols) : nothing}${rowsHtml}
+            </div>`}
       `,
       foot: this._legend(used),
     };
   }
 
-  private _legendUse(g: GradeLogEntry, used: Set<string>): void {
-    if (!this._config?.hide_weights && this._weighs(g) && typeof g.weight === "number" && g.weight > 1) used.add("weight");
+  /** `weights`: whether chips carry the weight digit (only the list's do). */
+  private _legendUse(g: GradeLogEntry, used: Set<string>, weights = true): void {
+    if (weights && !this._config?.hide_weights && this._weighs(g) && typeof g.weight === "number" && g.weight > 1) used.add("weight");
     if (g.improves) used.add("fix");
     if (g.improved) used.add("improved");
     if (isEdited(g)) used.add("edited");
@@ -898,6 +977,28 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     `;
   }
 
+  /** The pieces of a subject's head, shared by the layouts: name, term pills, average. */
+  private _headParts(
+    s: Subj,
+    average: Avg,
+    fins: Fin[],
+    showTeacher: boolean
+  ): { name: TemplateResult; fins: TemplateResult; avg: TemplateResult } {
+    return {
+      name: html`<div class="sname">
+        ${subjectDot(this._color(s.subject))}${s.subject}${showTeacher && s.teacher ? html`<span class="tname">${s.teacher}</span>` : nothing}
+      </div>`,
+      fins: html`<div class="fins">${this._finsHtml(fins)}</div>`,
+      avg: this._avgBlock(average),
+    };
+  }
+
+  /** What a screen reader says for a subject's head: name, average, term / final grades. */
+  private _ariaHead(s: Subj, { avg, pct }: Avg, fins: Fin[]): string {
+    const ariaAvg = avg !== null ? this._two(avg) : pct !== null ? `${Math.round(pct)}%` : "–";
+    return [t(this.hass, "card.grades_by_subject.aria_subject", { subject: s.subject, avg: ariaAvg }), ...fins.map((f) => f.aria)].join(", ");
+  }
+
   private _subjectRow(
     model: Model,
     s: Subj,
@@ -905,7 +1006,8 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     period: Period,
     average: Avg,
     fins: Fin[],
-    showTeacher: boolean
+    showTeacher: boolean,
+    cols?: MonthCols
   ): TemplateResult {
     const hass = this.hass!;
     const open = this._open?.id === s.entityId ? this._open : undefined;
@@ -914,9 +1016,8 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         ? s.rows.find((r) => r.i === open.idx && `${r.g.value}|${r.g.date ?? ""}` === open.sig && this._inPeriod(r, period))
         : undefined;
     const subjectOpen = open?.kind === "subject";
-    const { avg, pct } = average;
-    const ariaAvg = avg !== null ? this._two(avg) : pct !== null ? `${Math.round(pct)}%` : "–";
-    const ariaHead = [t(hass, "card.grades_by_subject.aria_subject", { subject: s.subject, avg: ariaAvg }), ...fins.map((f) => f.aria)].join(", ");
+    const ariaHead = this._ariaHead(s, average, fins);
+    const head = this._headParts(s, average, fins, showTeacher);
     const stop = rows.find((r) => r.i === this._rove[s.entityId])?.i ?? rows[0]?.i;
     const firstSecond = period === "year" ? rows.findIndex((r) => r.period === 2) : -1;
     const hasFirst = rows.some((r) => r.period === 1);
@@ -933,13 +1034,11 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
           @click=${() => this._toggleSubject(s)}
           @keydown=${activateOnKey(() => this._toggleSubject(s))}
         >
-          <div class="sname">
-            ${subjectDot(this._color(s.subject))}${s.subject}${showTeacher && s.teacher ? html`<span class="tname">${s.teacher}</span>` : nothing}
-          </div>
-          <div class="fins">${this._finsHtml(fins)}</div>
-          ${this._avgBlock(average)}
+          ${head.name}${head.fins}${head.avg}
         </div>
-        ${rows.length
+        ${rows.length && cols
+          ? this._monthStrip(s, rows, cols, openRow, stop, firstSecond, hasFirst)
+          : rows.length
           ? html`<div
               class="grades"
               role="group"
@@ -971,6 +1070,265 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         ${subjectOpen ? this._subjectDetail(model, s, rows, period) : nothing}
       </section>
     `;
+  }
+
+  // ---- view: subjects (months)
+
+  /** The month columns of the period: every subject gets the same ones. */
+  private _monthCols(model: Model, shown: Subj[], period: Period): MonthCols {
+    const used = new Set<string>();
+    for (const s of shown) {
+      for (const r of s.rows) if (r.g.date && this._inPeriod(r, period)) used.add(r.g.date.slice(0, 7));
+    }
+    const today = isoDate(new Date());
+    const cols = periodMonths({ start: model.start, end: model.end, first: model.first, period, today, used });
+    return cols.months.length ? cols : { ...cols, months: [cols.now], split: -1 };
+  }
+
+  /** The month names above the subjects (decorative: every chip says its full date). */
+  private _monthHead(cols: MonthCols): TemplateResult {
+    const lang = this.hass!.language;
+    return html`<div class="mhead" aria-hidden="true">
+      ${cols.months.map(
+        (m, i) =>
+          html`<div class="mh ${m === cols.now ? "now" : ""} ${m > cols.now ? "future" : ""} ${i === cols.split ? "split" : ""}"
+            ><span>${monthLabel(m, lang)}</span></div
+          >`
+      )}
+    </div>`;
+  }
+
+  /** A subject's grades, each in the month it was given. The chips are the same buttons as in
+   * the list (one tab stop, arrow keys walk over all of them in date order). */
+  private _monthStrip(
+    s: Subj,
+    rows: Row[],
+    cols: MonthCols,
+    openRow: Row | undefined,
+    stop: number | undefined,
+    firstSecond: number,
+    hasFirst: boolean
+  ): TemplateResult {
+    const hass = this.hass!;
+    const buckets: Row[][] = cols.months.map(() => []);
+    for (const r of rows) buckets[monthIndex(r.g.date, cols.months)].push(r);
+    return html`<div
+      class="mstrip"
+      role="group"
+      aria-label=${t(hass, "card.grades_by_subject.aria_grades", { subject: s.subject })}
+      @keydown=${(ev: KeyboardEvent) => this._onGradesKey(ev, s, rows)}
+    >
+      ${cols.months.map((m, c) => {
+        const cell = buckets[c];
+        return html`<div class="mcell ${m === cols.now ? "now" : ""} ${c === cols.split ? "split" : ""}">
+          ${cell.length
+            ? cell.map((r) => {
+                const selected = openRow === r;
+                const secondStart = hasFirst && rows.indexOf(r) === firstSecond;
+                return html`<button
+                  type="button"
+                  class="gc ${selected ? "sel" : ""}"
+                  data-sid=${s.entityId}
+                  data-i=${r.i}
+                  tabindex=${r.i === stop ? 0 : -1}
+                  aria-expanded=${selected ? "true" : "false"}
+                  aria-controls=${selected ? "gbs-detail" : nothing}
+                  aria-label=${this._chipLabel(s, r.g, secondStart)}
+                  @click=${(ev: Event) => this._toggleGrade(ev, s, r)}
+                >
+                  ${this._chip(s, r.g, true, true)}
+                </button>`;
+              })
+            : m < cols.now
+              ? html`<i class="mgap" aria-hidden="true"></i>`
+              : nothing}
+        </div>`;
+      })}
+    </div>`;
+  }
+
+  /** The labels after a grade's category: correction, edit, not counted (each led by " · "). */
+  private _gradeTags(g: GradeLogEntry, improved = false): TemplateResult {
+    const hass = this.hass!;
+    return html`${g.improves
+      ? html` · <span class="fix-label">${t(hass, "label.grade_improves", { value: g.improves })}</span>`
+      : nothing}${isEdited(g)
+      ? html` · <span class="edit-label">${previousValue(g) !== undefined ? t(hass, "label.grade_edited_from", { value: previousValue(g)! }) : t(hass, "label.grade_edited")}</span>`
+      : nothing}${notCounted(g) ? html` · <span class="nocount-label">${t(hass, "label.grade_not_counted")}</span>` : nothing}${improved && g.improved
+      ? html` · <span class="nocount-label">${t(hass, "card.grades_by_subject.improved")}</span>`
+      : nothing}`;
+  }
+
+  // ---- view: subjects (expand)
+
+  /** Newest grade first; the undated ones (they sort last in `Subj.rows`) at the end. */
+  private _newest(rows: Row[]): Row[] {
+    return [...rows.filter((r) => r.g.date).reverse(), ...rows.filter((r) => !r.g.date)];
+  }
+
+  private _toggleExpand(s: Subj): void {
+    if (this._expanded.has(s.entityId)) {
+      this._fold(s.entityId);
+      return;
+    }
+    this._expanded = new Set(this._expanded).add(s.entityId);
+  }
+
+  /** Folds a subject; the grade box that belongs to it goes with it. */
+  private _fold(id: string): void {
+    const expanded = new Set(this._expanded);
+    expanded.delete(id);
+    this._expanded = expanded;
+    const all = new Set(this._showAll);
+    all.delete(id);
+    this._showAll = all;
+    if (this._open?.id === id) this._open = undefined;
+  }
+
+  /** "Show all" / "Show fewer". Going back to the newest few closes the box of a grade that is no longer listed. */
+  private _toggleShowAll(s: Subj, newest: Row[]): void {
+    const all = new Set(this._showAll);
+    if (all.has(s.entityId)) {
+      all.delete(s.entityId);
+      const open = this._open;
+      if (open?.id === s.entityId && open.kind === "grade") {
+        const at = newest.findIndex((r) => r.i === open.idx);
+        if (at >= XP_FIRST) this._open = undefined;
+      }
+    } else {
+      all.add(s.entityId);
+    }
+    this._showAll = all;
+  }
+
+  /**
+   * Expandable subjects: a head (name, average, how many grades and when the last,
+   * the newest chips, term pills) that unfolds to the summary lines of the subject
+   * and every grade as a row with its category, weight, date and comment.
+   */
+  private _expandRow(
+    model: Model,
+    s: Subj,
+    rows: Row[],
+    period: Period,
+    average: Avg,
+    fins: Fin[],
+    showTeacher: boolean,
+    n: number,
+    used: Set<string>
+  ): TemplateResult {
+    const hass = this.hass!;
+    const L = (k: string, vars?: Record<string, string | number>): string =>
+      t(hass, `card.grades_by_subject.${k}` as TranslationKey, vars);
+    const can = rows.length > 0;
+    const isOpen = can && this._expanded.has(s.entityId);
+    const newest = this._newest(rows);
+    let preview = newest.filter((r) => !r.g.improved).slice(0, XP_PREVIEW);
+    if (preview.some((r) => r.g.points)) preview = preview.slice(0, XP_PREVIEW - 1);
+    for (const r of preview) this._legendUse(r.g, used, false);
+    const head = this._headParts(s, average, fins, showTeacher);
+    const meta = can
+      ? L("count_line", { grades: tCount(hass, rows.length, "card.grades_by_subject.grades"), date: this._lastDate(rows) })
+      : L(s.rows.length || s.hasData ? "empty_period" : "empty_subject");
+    const more = rows.length - preview.length;
+    const bodyId = `gbs-x-${n}`;
+    const toggle = (): void => this._toggleExpand(s);
+    return html`
+      <section class="srow xrow ${isOpen ? "open" : ""}" data-sid=${s.entityId}>
+        <div
+          class="xhead ${can ? "" : "nogo"}"
+          data-sid=${s.entityId}
+          role=${can ? "button" : nothing}
+          tabindex=${can ? 0 : nothing}
+          aria-expanded=${can ? (isOpen ? "true" : "false") : nothing}
+          aria-controls=${isOpen ? bodyId : nothing}
+          aria-label=${can ? `${this._ariaHead(s, average, fins)}, ${meta}` : nothing}
+          @click=${can ? toggle : nothing}
+          @keydown=${can ? activateOnKey(toggle) : nothing}
+        >
+          ${head.name}${head.avg}
+          <ha-icon class="xchev" icon="mdi:chevron-down" aria-hidden="true"></ha-icon>
+          <div class="xmeta ${can ? "" : "none"}">${meta}</div>
+          ${preview.length || fins.length
+            ? html`<div class="xchips" aria-hidden="true">
+                ${preview.map((r) => this._chip(s, r.g, true, true))}${more > 0 ? html`<span class="xmore">+${more}</span>` : nothing}${head.fins}
+              </div>`
+            : nothing}
+        </div>
+        ${isOpen ? this._expandBody(model, s, rows, newest, period, bodyId, used) : nothing}
+      </section>
+    `;
+  }
+
+  private _expandBody(
+    model: Model,
+    s: Subj,
+    rows: Row[],
+    newest: Row[],
+    period: Period,
+    bodyId: string,
+    used: Set<string>
+  ): TemplateResult {
+    const hass = this.hass!;
+    const lang = hass.language;
+    const L = (k: string, vars?: Record<string, string | number>): string =>
+      t(hass, `card.grades_by_subject.${k}` as TranslationKey, vars);
+    const lines = this._subjectLines(model, s, rows, period, false);
+    const all = this._showAll.has(s.entityId);
+    const folded = newest.length > XP_BUTTON_FROM;
+    const visible = all || !folded ? newest : newest.slice(0, XP_FIRST);
+    const open = this._open?.id === s.entityId ? this._open : undefined;
+    const openRow =
+      open?.kind === "grade"
+        ? visible.find((r) => r.i === open.idx && `${r.g.value}|${r.g.date ?? ""}` === open.sig)
+        : undefined;
+    // No legend entries from the rows here: each marker is spelled out in the row's own text.
+    const months = visible.length > 6;
+    const out: TemplateResult[] = [];
+    let current: string | undefined;
+    for (const r of visible) {
+      const month = r.g.date ? r.g.date.slice(0, 7) : "";
+      if (months && month !== current) {
+        current = month;
+        out.push(
+          html`<div class="day">${month ? formatDate(dayDate(r.g.date!), lang, { month: "long", year: "numeric" }) : L("no_date")}</div>`
+        );
+      }
+      const g = r.g;
+      const selected = openRow === r;
+      const weight = this._weighs(g) && !this._config?.hide_weights ? this._weightText(g) : undefined;
+      out.push(html`<button
+          type="button"
+          class="grow ${selected ? "sel" : ""}"
+          data-sid=${s.entityId}
+          data-i=${r.i}
+          aria-expanded=${selected ? "true" : "false"}
+          aria-controls=${selected ? "gbs-detail" : nothing}
+          aria-label=${this._chipLabel(s, g, false)}
+          @click=${(ev: Event) => this._toggleGrade(ev, s, r)}
+        >
+          ${this._chip(s, g, true)}
+          <span class="gbody">
+            <span class="row1"
+              ><span class="l"
+                ><span class="cat-label">${g.category ?? L("grade_default")}</span>${weight !== undefined
+                  ? html` · ${L("weight_n", { n: weight })}`
+                  : nothing}${this._gradeTags(g, true)}</span
+              >${g.date ? html`<time>${formatShortDate(g.date, lang)}</time>` : nothing}</span
+            >${g.comments.length ? html`<span class="quote ${g.text ? "" : "comment"}">${g.comments.join(" · ")}</span>` : nothing}
+          </span>
+        </button>`);
+      if (selected) out.push(this._gradeDetail(s, g, open!.x, model.weighted));
+    }
+    return html`<div class="xbody" id=${bodyId} role="group" aria-label=${L("aria_grades", { subject: s.subject })}>
+      ${lines.length ? html`<div class="xsum">${lines}</div>` : nothing}
+      <div class="glist ${rows.some((r) => r.g.points) ? "haspts" : ""}">${out}</div>
+      ${folded
+        ? html`<button type="button" class="more xall" aria-expanded=${all ? "true" : "false"} @click=${() => this._toggleShowAll(s, newest)}>
+            ${all ? L("show_less") : L("show_all", { count: newest.length })}
+          </button>`
+        : nothing}
+    </div>`;
   }
 
   // ------------------------------------------------------------ details
@@ -1050,7 +1408,19 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     return html`${parts.map((p, i) => (i % 2 ? html`<b>${p}</b>` : p))}`;
   }
 
-  private _subjectDetail(model: Model, s: Subj, rows: Row[], period: Period): TemplateResult {
+  /** The date of the newest grade of the rows, formatted ("–" when none is dated). */
+  private _lastDate(rows: Row[]): string {
+    const last = rows
+      .map((r) => r.g.date)
+      .filter((d): d is string => !!d)
+      .sort()
+      .pop();
+    return last ? formatShortDate(last, this.hass!.language) : "–";
+  }
+
+  /** The lines of a subject's summary: averages, semesters, points, forecast, count.
+   * `withCount` adds the "12 grades · latest ..." line (the expandable layout has it in the head). */
+  private _subjectLines(model: Model, s: Subj, rows: Row[], period: Period, withCount = true): TemplateResult[] {
     const hass = this.hass!;
     const lang = hass.language;
     const a = s.attrs;
@@ -1106,16 +1476,11 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         </div>`);
       }
     }
-    if (rows.length) {
-      const last = rows
-        .map((r) => r.g.date)
-        .filter((d): d is string => !!d)
-        .sort()
-        .pop();
+    if (withCount && rows.length) {
       lines.push(html`<div class="muted">
         ${L("count_line", {
           grades: tCount(hass, rows.length, "card.grades_by_subject.grades"),
-          date: last ? formatShortDate(last, lang) : "–",
+          date: this._lastDate(rows),
         })}
       </div>`);
     }
@@ -1129,6 +1494,13 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     ) {
       lines.push(html`<div class="muted note">${L("sem_note")}</div>`);
     }
+    return lines;
+  }
+
+  private _subjectDetail(model: Model, s: Subj, rows: Row[], period: Period): TemplateResult {
+    const hass = this.hass!;
+    const L = (k: string): string => t(hass, `card.grades_by_subject.${k}` as TranslationKey);
+    const lines = this._subjectLines(model, s, rows, period);
     return html`
       <div class="explain subject" id="gbs-detail" role="region" aria-label=${s.subject} style="--x:4px">
         <div class="body">
@@ -1190,11 +1562,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
           <div class="body">
             <div class="row1">
               <span
-                >${subjectDot(this._color(s.subject))}${s.subject}${g.category ? html` · <span class="cat-label">${g.category}</span>` : nothing}${g.improves
-                  ? html` · <span class="fix-label">${t(hass, "label.grade_improves", { value: g.improves })}</span>`
-                  : nothing}${isEdited(g)
-                  ? html` · <span class="edit-label">${previousValue(g) !== undefined ? t(hass, "label.grade_edited_from", { value: previousValue(g)! }) : t(hass, "label.grade_edited")}</span>`
-                  : nothing}${notCounted(g) ? html` · <span class="nocount-label">${t(hass, "label.grade_not_counted")}</span>` : nothing}</span
+                >${subjectDot(this._color(s.subject))}${s.subject}${g.category ? html` · <span class="cat-label">${g.category}</span>` : nothing}${this._gradeTags(g)}</span
               >
               ${weight !== undefined && !this._config?.hide_weights
                 ? html`<time>${t(hass, "card.grades_by_subject.weight_n", { n: weight })}</time>`
@@ -2028,6 +2396,8 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         }
       }
     `,
+    gbsExpandStyles,
+    gbsMonthsStyles,
   ];
 }
 

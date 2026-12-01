@@ -317,6 +317,51 @@ export const librusEinkStyles = css`
   :host(.eink) .gc.sel .grade-chip {
     outline: 2px solid #000;
   }
+  /* grades-by-subject: expandable subjects */
+  /* (the global rule above kills box-shadow with !important: frames are outlines here) */
+  :host(.eink) .xp .srow.open {
+    background: #fff;
+    outline: 1.5px solid #000;
+    outline-offset: -1.5px;
+  }
+  :host(.eink) .grow:hover {
+    background: #fff;
+  }
+  :host(.eink) .grow.sel {
+    background: #fff;
+    outline: 2px solid #000;
+    outline-offset: -2px;
+  }
+  :host(.eink) .xhead .xchev {
+    color: #000;
+  }
+  :host(.eink) .xchev {
+    transition: none;
+  }
+  /* grades-by-subject: month by month */
+  :host(.eink) .mh.now span {
+    background: #000;
+    color: #fff;
+  }
+  :host(.eink) .mh.future {
+    opacity: 1;
+    font-weight: 600;
+  }
+  :host(.eink) .mcell.now {
+    background: #fff;
+    outline: 1.5px solid #000;
+    outline-offset: -1.5px;
+  }
+  :host(.eink) .bymonth.y .mcell.now {
+    outline: 0;
+  }
+  :host(.eink) .mcell.split,
+  :host(.eink) .mh.split {
+    border-color: #000;
+  }
+  :host(.eink) .mgap {
+    background: #000;
+  }
   :host(.eink) .sep,
   :host(.eink) .srow + .srow,
   :host(.eink) .frow {

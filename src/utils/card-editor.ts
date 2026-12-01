@@ -240,6 +240,12 @@ const LAYOUT_OPTIONS: { value: string; label: TranslationKey }[] = [
   { value: "timeline", label: "layout.timeline" },
 ];
 
+const GBS_LAYOUT_OPTIONS: { value: string; label: TranslationKey }[] = [
+  { value: "list", label: "layout.list" },
+  { value: "expand", label: "layout.expand" },
+  { value: "months", label: "layout.months" },
+];
+
 const CATEGORY_FILTER_FIELD: EditorField = { kind: "text", key: "category_filter", label: "editor.category_filter" };
 const SORT_FIELD: EditorField = { kind: "select", key: "sort", label: "editor.sort", options: SORT_OPTIONS };
 // Grade lists: "newest" puts a grade edited in Librus back at the top (issue
@@ -386,6 +392,7 @@ export const EDITOR_FIELDS: Record<string, EditorField[]> = {
   "custom:librus-grades-by-subject-card": [
     TITLE_FIELD,
     { kind: "select", key: "default_view", label: "editor.default_view", options: VIEW_OPTIONS },
+    { kind: "select", key: "layout", label: "editor.subjects_layout", options: GBS_LAYOUT_OPTIONS },
     { kind: "select", key: "semester", label: "editor.semester", options: SEMESTER_YEAR_OPTIONS },
     { kind: "select", key: "subject_sort", label: "editor.subject_sort", options: SUBJECT_SORT_OPTIONS },
     { kind: "boolean", key: "show_dates", label: "editor.show_dates" },

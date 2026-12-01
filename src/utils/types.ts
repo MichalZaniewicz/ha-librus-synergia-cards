@@ -42,8 +42,9 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   show_overdue?: boolean;
   /** Week timetable: show bell schedule times beneath lesson numbers. */
   show_hours?: boolean;
-  /** Week timetable: rows of lesson numbers (default) or lessons on a time axis. */
-  layout?: "grid" | "timeline";
+  /** Week timetable: `grid` (default) or `timeline`. Grades by subject (the
+   * Subjects view only): `list` (default), `expand` or `months`. */
+  layout?: "grid" | "timeline" | "list" | "expand" | "months";
   /** Grade log: also list descriptive grades (off by default). */
   show_descriptive?: boolean;
   /** Grade log / Descriptive grades: don't show who gave each grade. */
