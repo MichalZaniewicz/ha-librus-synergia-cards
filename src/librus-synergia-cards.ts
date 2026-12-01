@@ -11,6 +11,7 @@ import "./librus-justifications-card";
 import "./librus-catch-up-card";
 import "./librus-month-calendar-card";
 import "./librus-subject-grades-card";
+import "./librus-grades-by-subject-card";
 import "./librus-grade-trend-card";
 import "./librus-grade-goal-card";
 import "./librus-grade-simulator-card";
@@ -161,6 +162,12 @@ window.customCards.push(
     type: "librus-subject-grades-card",
     name: "Librus - Oceny z przedmiotu",
     description: "Pełna lista ocen z JEDNEGO wybranego przedmiotu (wybór w konfiguracji karty).",
+    preview: true,
+  },
+  {
+    type: "librus-grades-by-subject-card",
+    name: "Librus - Oceny wg przedmiotów",
+    description: "Wszystkie oceny każdego przedmiotu w jednym miejscu: semestr I/II, najnowsze i oceny końcowe.",
     preview: true,
   },
   {

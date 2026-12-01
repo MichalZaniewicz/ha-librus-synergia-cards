@@ -105,6 +105,8 @@
        renders. Offline subset - just the icons these cards actually use;
        regenerate with tools/gen-icons if a card starts using a new one. -->
   <script src="./icons.js"></script>
+  <!-- Fictional student for librus-grades-by-subject-card (a whole school year, both semesters). -->
+  <script src="./gbs-mock.js"></script>
 
   <script type="module">
     // Minimal stand-ins for the real HA frontend elements this bundle
@@ -1359,6 +1361,9 @@
       "librus-catch-up-card",
       "librus-month-calendar-card",
       { tag: "librus-subject-grades-card", config: { type: "custom:librus-subject-grades-card", subject_id: 1 } },
+      // Own student (dev/gbs-mock.js): both semesters, point grades, term and final grades.
+      { tag: "librus-grades-by-subject-card", gbs: true },
+      { tag: "librus-grades-by-subject-card", gbs: true, config: { type: "custom:librus-grades-by-subject-card", default_view: "final", title: "Oceny wg przedmiotów (końcowe)" } },
       "librus-grade-trend-card",
       { tag: "librus-grade-trend-card", config: { type: "custom:librus-grade-trend-card", subject_id: 1 } },
       { tag: "librus-grade-goal-card", config: { type: "custom:librus-grade-goal-card", target: 5.0 } },
@@ -1469,6 +1474,10 @@
       subject: "Plastyka", subject_id: 501,
       grades: [{ value: "6", date: inDays(-1), category: "Praca plastyczna" }],
     });
+    // The student of librus-grades-by-subject-card: its own registry, so the
+    // other cards keep their one student.
+    const gbs = window.gbsMock(today);
+    const gbsHass = { ...hass, devices: gbs.devices, entities: gbs.entities, states: gbs.states };
     const familyHass = {
       ...hass,
       devices: familyDevices,
@@ -1515,7 +1524,9 @@
       for (const entry of FULL_CARDS) {
         const tag = typeof entry === "string" ? entry : entry.tag;
         const config = typeof entry === "string" ? undefined : entry.config;
-        cardEls.push(mountCard(fullGrid, tag, entry.family ? familyHass : hass, config));
+        const el = mountCard(fullGrid, tag, entry.family ? familyHass : entry.gbs ? gbsHass : hass, config);
+        if (entry.gbs) el.dataset.gbs = "1";
+        cardEls.push(el);
       }
 
       const emptyGrid = document.getElementById("empty");
@@ -1560,7 +1571,24 @@
           },
           "sensor.last_update": { ...hass.states["sensor.last_update"], state: since },
         };
-        cardEls.forEach((el) => { el.hass = { ...el.hass, states: hass.states }; });
+        cardEls.forEach((el) => {
+          if (!el.dataset.gbs) {
+            el.hass = { ...el.hass, states: hass.states };
+            return;
+          }
+          // The own-student cards keep their own states: patch only the status sensors.
+          const own = el.hass.states;
+          const patch = { ...own };
+          if (own["sensor.status"] && hass.states["sensor.status"]) {
+            patch["sensor.status"] = {
+              ...own["sensor.status"],
+              state: outage ? "stale" : "ok",
+              attributes: { ...own["sensor.status"].attributes, data_source: outage ? "stale" : "live", last_success: since, failures: outage ? 3 : 0, next_attempt: outage ? next : null },
+            };
+          }
+          if (own["sensor.last_update"]) patch["sensor.last_update"] = { ...own["sensor.last_update"], state: since };
+          el.hass = { ...el.hass, states: patch };
+        });
       });
       document.getElementById("lang").addEventListener("change", (e) => {
         hass.language = e.target.value;

@@ -268,6 +268,60 @@ export const librusEinkStyles = css`
   :host(.eink) .grade-chip.nocount {
     border-style: dashed;
   }
+  /* grades-by-subject */
+  :host(.eink) .grade-chip.mark {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px #000;
+    color: #000;
+    font-weight: 700;
+  }
+  :host(.eink) .grade-chip.fix {
+    box-shadow: inset 0 0 0 1.5px #000, inset 0 -3px 0 #000;
+  }
+  :host(.eink) .grade-chip.edited::after {
+    background: #000;
+    box-shadow: 0 0 0 1.5px #fff;
+  }
+  :host(.eink) .grade-chip .w {
+    opacity: 1;
+  }
+  :host(.eink) .fin {
+    background: #000;
+    color: #fff;
+  }
+  :host(.eink) .fin.prop,
+  :host(.eink) .frow .grade-chip.prop,
+  :host(.eink) .fnote .grade-chip.prop {
+    background: #fff;
+    color: #000;
+    border: 1.5px dashed #000;
+  }
+  :host(.eink) .tab[aria-selected="true"] {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+  }
+  :host(.eink) .fchip.on {
+    background: #000;
+    color: #fff;
+    border-color: #000;
+  }
+  :host(.eink) .explain {
+    background: #fff;
+    border: 1.5px solid #000;
+  }
+  :host(.eink) .explain::before {
+    background: #fff;
+    border-color: #000;
+  }
+  :host(.eink) .gc.sel .grade-chip {
+    outline: 2px solid #000;
+  }
+  :host(.eink) .sep,
+  :host(.eink) .srow + .srow,
+  :host(.eink) .frow {
+    border-color: #000;
+  }
   :host(.eink) .lc-outage {
     background: #fff;
     color: #000;

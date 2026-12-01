@@ -29,7 +29,7 @@ into <ha-alert> and drops every child whose textContent is empty, which silently
   <img src="https://raw.githubusercontent.com/MichalZaniewicz/ha-librus-synergia-cards/main/docs/trailer.webp" alt="Librus Synergia Cards trailer: 65 cards, light and dark, English and Polish, the visual editor">
 </p>
 
-75 cards built for one job: showing a child's school life from Librus on a Home Assistant dashboard. Today's lessons and what changed, grades with a report card forecast, attendance, messages, homework, tests and the lucky number. Every card follows your light or dark theme, speaks English, Polish, Ukrainian or Portuguese, and is set up in the visual editor, without YAML. With more than one child, each card picks a student, and some show all of them at once.
+76 cards built for one job: showing a child's school life from Librus on a Home Assistant dashboard. Today's lessons and what changed, grades with a report card forecast, attendance, messages, homework, tests and the lucky number. Every card follows your light or dark theme, speaks English, Polish, Ukrainian or Portuguese, and is set up in the visual editor, without YAML. With more than one child, each card picks a student, and some show all of them at once.
 
 The cards read the entities of the [Librus Synergia integration](https://github.com/MichalZaniewicz/ha-librus-synergia), so install that first.
 
@@ -61,6 +61,7 @@ The cards read the entities of the [Librus Synergia integration](https://github.
 | Grade distribution | `custom:librus-grade-distribution-card` | Histogram - how many 6s/5s/4s/... across every subject. With the integration's point grade forecast thresholds (`ha-librus-synergia` 0.12.17+), point grades count too, each in the grade its percentage maps to - on the subject's own scale when it has one (0.12.19+) |
 | Grade profile (radar) | `custom:librus-grades-radar-card` | Every subject's average on one spider/radar chart, so a strong or weak subject stands out at a glance. With the integration's point grade forecast thresholds (`ha-librus-synergia` 0.12.17+), a subject graded in points sits at its forecast grade (percentage in the tooltip). Subjects that shorten to the same label get the word that tells them apart ("Ang" / "Ang zaw") |
 | Grades by category | `custom:librus-grade-category-distribution-card` | A ranked horizontal bar chart of how the year's grades split across categories (Sprawdzian/Kartkówka/Odpowiedź/...), point grades included |
+| Grades by subject | `custom:librus-grades-by-subject-card` | The grade book of the year, subject by subject: every grade of every subject as a chip (weight, correction, edit and not-averaged marks, point grades with their percentage, descriptive grades), the subject's average, its term and year grades (proposed ones dashed) and, in mixed subjects, the points share. Semester 1 / Semester 2 / Whole year, optional dates under the grades, and three views: *Subjects*, *Latest* (newest first, by day) and *Final* (one table of both semester averages, the year average, term and year grades). Tap a grade for its details (teacher, weight, points, change, which grade it corrects) or a subject's name for its averages and forecast ("2 more sixes to reach a 5"). Options below. Needs `ha-librus-synergia` 0.12.37+ for the weights. The semester of a grade is worked out from its date (see [Status](#status)) |
 | Grades month by month | `custom:librus-grades-by-month-card` | One stacked bar per month of the school year: how many 1s to 6s came in, with that month's average above the bar. Every subject, or one picked in the editor |
 | Subject trends | `custom:librus-subject-trends-card` | A small line of every subject's average over the last 30 days (option `days`) with the change, biggest movers first. Comes from the subject sensors' own history, so it needs the recorder |
 | What weighs in the average | `custom:librus-grade-weight-card` | How much each grade category (test, quiz, answer...) weighs in a subject's average - its weight times its grades, as a share - and the average within it. A drop-down on the card switches subjects or shows all together. Needs `ha-librus-synergia` 0.12.37+ (grade weights) |
@@ -193,9 +194,9 @@ card supports:
 | Names | First lesson, School hours | The name shown for each child (default: the first name from the device name) |
 | `hide_room` / `only_tomorrow` | First lesson | Hide the classroom; show only the next school day (e.g. for an evening dashboard) |
 | `title` | every card with a header (all except the tiles and the Student card) | Header title override |
-| `max_items` | Grade log, Subject grades, Recent activity, Announcements, Messages, Homework checklist, School trips, Agenda, Behaviour notices, Homework assignments, Teachers, Substitutions, Descriptive grades, Hero History, Subject trends | Row cap (School trips: default 4; no cap by default where there was none) |
+| `max_items` | Grade log, Subject grades, Recent activity, Announcements, Messages, Homework checklist, School trips, Agenda, Behaviour notices, Homework assignments, Teachers, Substitutions, Descriptive grades, Hero History, Subject trends, Grades by subject (Latest view, default 15) | Row cap (School trips: default 4; no cap by default where there was none) |
 | `max_items` | Next exam, Free days | How many later exams / free days to list under the next one (default 4, `0` hides them) |
-| `list_height` | the cards with a scrolling list (Grade log, Agenda, Messages, Announcements, Grades, ...) | Height limit of the list in px (default 320; Grades 220) |
+| `list_height` | the cards with a scrolling list (Grade log, Agenda, Messages, Announcements, Grades, ...), Grades by subject | Height limit of the list in px (default 320; Grades 220) |
 | `max_lines` | every card with entries of text (in the editor of Homework, Agenda, Messages, Announcements and others) | Shortens each entry's text to this many lines, with an ellipsis, so one long entry can't fill the card. A message or announcement you open still shows in full |
 | `title_max_lines` | the same cards as `max_lines` | Shortens each entry's title (its bold first line) the same way - a date or label next to it stays whole |
 | `days_ahead` | Agenda | How far forward to look (default 14) |
@@ -205,7 +206,7 @@ card supports:
 | `weeks` | Attendance heatmap | Show only the last N weeks (default: the whole school year) |
 | `hide_changes` | Month calendar | Leave out cancelled lessons and substitutions - off by default |
 | `hide_absences` | Month calendar | Leave out the absence bars - off by default |
-| `hide_subject_colors` | Weekly timetable, Today's lessons, Tomorrow, Today's schedule, School day, Grade average, Grade log | Turn off the subject colours - with `ha-librus-synergia` 0.12.44+ every subject has its own colour, the same in every card (a stripe on timetable cells, a dot before the subject in lists). The colours pick themselves; to choose some, use the integration's Configure → *Subject colours* ("Matematyka: #2563eb", one a line) |
+| `hide_subject_colors` | Weekly timetable, Today's lessons, Tomorrow, Today's schedule, School day, Grade average, Grade log, Grades by subject | Turn off the subject colours - with `ha-librus-synergia` 0.12.44+ every subject has its own colour, the same in every card (a stripe on timetable cells, a dot before the subject in lists). The colours pick themselves; to choose some, use the integration's Configure → *Subject colours* ("Matematyka: #2563eb", one a line) |
 | `hide_grades` / `hide_absences` / `hide_homework` / `hide_agenda` / `hide_plan` / `hide_messages` / `hide_notes` / `hide_filters` | What's new | Leave a kind of entry out of the timeline, or hide the filter chips - all off by default |
 | `days` | Grade trend | How much history to chart (default 60) |
 | `days` | Subject trends | How far back to compare (default 30) |
@@ -220,12 +221,17 @@ card supports:
 | `show_saturday` | Weekly timetable, Lesson-time split | Include Saturday (6-day week) - off by default |
 | `show_hours` | Weekly timetable | Bell times under each lesson number - off by default; needs the School sensor's `bell_schedule` |
 | `layout` | Weekly timetable | `grid` (rows of lesson numbers, default) or `timeline` (lessons on a time axis, with tests and trips above each day and a "now" line) |
-| `semester` | Semester in numbers, Tests this semester | Which semester: `auto` (the current one, the default), `1` or `2` |
-| `hide_teacher` | Grade log, Descriptive grades | Don't show who gave each grade - off by default |
-| `hide_comments` | Grade log, Subject grades, Descriptive grades, Latest grade, Behaviour grade | Don't show teachers' comments - off by default. A text grade's own text and the behaviour grade's description stay |
+| `semester` | Semester in numbers, Tests this semester, Grades by subject (also `year`) | Which semester: `auto` (the current one, the default), `1` or `2` |
+| `default_view` / `views` | Grades by subject | The view it opens on: `subjects` (default), `recent` or `final`; `views` (YAML only) limits the tabs shown, e.g. `[subjects, final]` |
+| `subject_sort` | Grades by subject | Order of the subjects: `name` (alphabetical, default), `average` (best first) or `recent` (graded most recently first) |
+| `show_dates` | Grades by subject | Show the date under every grade chip (also a chip on the card) - off by default |
+| `hide_weights` | Grades by subject | Leave the weight digit off the chips - off by default |
+| `show_empty` | Grades by subject | Also list subjects that have no grades yet - off by default |
+| `hide_teacher` | Grade log, Descriptive grades, Grades by subject | Don't show who gave each grade - off by default |
+| `hide_comments` | Grade log, Subject grades, Descriptive grades, Latest grade, Behaviour grade, Grades by subject | Don't show teachers' comments - off by default. A text grade's own text and the behaviour grade's description stay |
 | `hide_room` | Today's lessons, Today's schedule, Tomorrow | Don't show the classroom - off by default |
 | `hide_history` | Behaviour grade | Hide the month strip (September-June, the grade given for each month; integration 0.12.24+) - off by default |
-| `hide_legend` | Attendance, Attendance heatmap, Absences by subject, Absences by weekday, Attendance by subject, Grade profile (radar) | Hide the colour legend under the chart - off by default |
+| `hide_legend` | Attendance, Attendance heatmap, Absences by subject, Absences by weekday, Attendance by subject, Grade profile (radar), Grades by subject | Hide the colour legend under the chart - off by default |
 | `keep_unread` | Announcements | Opening an unread notice doesn't mark it read in Librus - off by default (`ha-librus-synergia` 0.12.17+ marks it read, as opening it in Librus does) |
 | `show_descriptive` | Grade log | Also list descriptive grades (a skill-based subject, e.g. music in grades 1-3), with the skill shown where other grades show their category - off by default |
 | `version` / `summary_only` / `hide_generate` | Weekly AI summary | Which text to show with *Written to: Parent and student* (`parent` / `student`, integration 0.12.30+; default the main one); show only the headline, warning and to-dos (no section tabs); hide the Generate now button |
@@ -324,6 +330,8 @@ exception is `subject_average`, shared by every dynamically-discovered per-subje
 subject NAME comes from that entity's own `subject` attribute (added in `ha-librus-synergia`
 v0.4.7 specifically for this), not from `entity_id` or `friendly_name`, both of which are
 per-language and/or user-renameable.
+
+The Grades by subject card splits a subject's grades into semesters by their date: the end of the first semester comes from the class sensor's `first_semester_end` (or the Overall average's `semester_summary`). The semester averages in a subject's row are the integration's `average_semester_1` / `average_semester_2`, which Librus computes from the semester it assigned to each grade. A grade given around the turn of the semesters (the week after the winter break, say) can sit in one semester's chips and count in the other's average. The card says so in the subject's panel when a grade lies within two weeks of the split, and starts using a grade's own `semester` field as soon as the integration sends one (the card already reads it). Whole-year averages are unaffected. Marker values such as `+`, `-`, `np` and `bz` are drawn in neutral grey; only a grade with `counts_to_average: false` is marked as not averaged.
 
 The calendar-reading cards (Today's lessons, Agenda, Week timetable, Today's schedule, Tomorrow, First lesson, School day, Free days, Free days tile, Lesson-time split, and Next exam as a fallback) fetch events via
 Home Assistant's REST API (`GET /api/calendars/<entity_id>?start=...&end=...`) rather than reading

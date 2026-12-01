@@ -103,7 +103,11 @@ export type CountedText =
   | "card.achievements.u_days"
   | "card.achievements.u_notes"
   | "card.achievements.u_tasks"
-  | "card.achievements.u_lessons";
+  | "card.achievements.u_lessons"
+  | "card.grades_by_subject.subjects"
+  | "card.grades_by_subject.grades"
+  | "card.grades_by_subject.sixes"
+  | "card.grades_by_subject.ones";
 
 /**
  * "{count}" text in the right plural form for the card's language - Polish,

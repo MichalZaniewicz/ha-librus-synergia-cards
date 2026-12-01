@@ -67,7 +67,7 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   /** Which tone the Hero/Archetype card shows ("archetype" default). */
   mode?: "archetype" | "hero";
   /** Semester in numbers card: which semester ("auto" = the current one). */
-  semester?: "auto" | "1" | "2";
+  semester?: "auto" | "1" | "2" | "year";
   /** Tap behaviour for the glanceable cards (navigate / more-info / url / call-service).
    * Configured via YAML - see the README. */
   tap_action?: ActionConfig;
@@ -128,6 +128,18 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   hide_room?: boolean;
   /** First-lesson card: show only the next school day. */
   only_tomorrow?: boolean;
+  /** Grades by subject: which view opens first ("subjects" default). */
+  default_view?: "subjects" | "recent" | "final";
+  /** Grades by subject: which tabs to show (YAML only; one entry = no tabs). */
+  views?: ("subjects" | "recent" | "final")[];
+  /** Grades by subject: the order of the subjects ("name" default). */
+  subject_sort?: "name" | "average" | "recent";
+  /** Grades by subject: show the dates under the grades from the start. */
+  show_dates?: boolean;
+  /** Grades by subject: no weight digit on the grades. */
+  hide_weights?: boolean;
+  /** Grades by subject: also list subjects with no grades this year. */
+  show_empty?: boolean;
   /** AI summary card: headline, warning and to-dos only (no section tabs). */
   summary_only?: boolean;
   /** AI summary card: hide the "Generate now" button. */

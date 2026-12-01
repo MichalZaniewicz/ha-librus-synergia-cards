@@ -28,6 +28,13 @@ export interface GradeLogEntry {
   changed_at?: string | null;
   /** The edited fields before the first edit, e.g. `{ value: "bz" }`. */
   previous?: Record<string, unknown> | null;
+  /** The weight of the grade's category (integration 0.12.37+; point grades may carry a fraction). */
+  weight?: number | null;
+  /** The semester (1 or 2) the grade belongs to, once the integration sends it. */
+  semester?: number | null;
+  /** Points earned and the maximum of a point grade (`value` is their text, "16,5/20"). */
+  earned?: number | null;
+  max?: number | null;
 }
 
 /** "YYYY-MM-DD HH:MM:SS" in local time - the shape of a grade's `date`. */
@@ -115,6 +122,7 @@ export function textGradeEntries(attributes: Record<string, unknown> | undefined
       date: string | null;
       changed_at?: string | null;
       previous?: Record<string, unknown> | null;
+      semester?: number | null;
     }[]
   ).map((g) => ({
     value: "✎",
@@ -122,6 +130,7 @@ export function textGradeEntries(attributes: Record<string, unknown> | undefined
     date: g.date,
     comments: g.value ? [g.value] : [],
     text: true,
+    semester: g.semester ?? null,
     changed_at: g.changed_at ?? null,
     // A text grade's chip is a pencil: an edited text isn't "changed from X".
     previous: null,
@@ -143,6 +152,8 @@ interface PointGradeAttr {
   comments?: string[] | null;
   changed_at?: string | null;
   previous?: Record<string, unknown> | null;
+  weight?: number | null;
+  semester?: number | null;
 }
 
 /**
@@ -161,7 +172,11 @@ export function pointGradeEntries(attributes: Record<string, unknown> | undefine
     teacher: p.teacher ?? null,
     percentage: p.percentage,
     points: true,
+    earned: p.points,
+    max: p.max_points,
     counts_to_average: p.counts_to_average,
+    weight: p.weight ?? null,
+    semester: p.semester ?? null,
     changed_at: p.changed_at ?? null,
     previous: p.previous?.points !== undefined && p.previous?.points !== null
       ? { value: formatPoints(Number(p.previous.points)) }
