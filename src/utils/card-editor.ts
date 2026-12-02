@@ -272,10 +272,7 @@ const MAX_ITEMS_FIELD = (max: number): EditorField => ({
 
 /** type (with the `custom:` prefix, as it appears in a card config) -> fields. */
 export const EDITOR_FIELDS: Record<string, EditorField[]> = {
-  "custom:librus-lesson-topics-card": [
-    TITLE_FIELD,
-    { kind: "number", key: "days", label: "editor.school_days_shown", min: 1, max: 20 },
-  ],
+  "custom:librus-lesson-topics-card": [TITLE_FIELD],
   "custom:librus-school-trips-card": [TITLE_FIELD, MAX_ITEMS_FIELD(10)],
   "custom:librus-exam-prep-card": [
     TITLE_FIELD,

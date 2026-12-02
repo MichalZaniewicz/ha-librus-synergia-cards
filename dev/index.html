@@ -1199,7 +1199,7 @@
       // made-up messages - never put real people's data in this file.
       // Services the cards look for before offering an action (integration
       // 0.12.17+: mark_announcement_read).
-      services: { librus_synergia: { mark_announcement_read: {}, mark_message_read: {}, get_message: {}, send_message: {}, withdraw_message: {} } },
+      services: { librus_synergia: { mark_announcement_read: {}, mark_message_read: {}, get_message: {}, send_message: {}, withdraw_message: {}, get_lesson_topics: {} } },
       // Mocks the AI summary card's "Generate now" (button.press).
       callService: async (domain, service, data) => {
         if (domain === "todo" && service === "update_item") {
@@ -1283,6 +1283,48 @@
         if (msg.type === "call_service" && msg.domain === "librus_synergia" && msg.service === "withdraw_message") {
           await new Promise((resolve) => setTimeout(resolve, 300));
           return {};
+        }
+        // get_lesson_topics (integration 0.12.59+): made-up topics for every
+        // school day from September 1 to today, the same plan each week;
+        // a few lessons marked missed.
+        if (msg.type === "call_service" && msg.domain === "librus_synergia" && msg.service === "get_lesson_topics") {
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          const SUBJ = [[100, "Matematyka"], [101, "Język polski"], [102, "Historia"], [103, "Biologia"], [104, "Fizyka"], [105, "Chemia"], [106, "Geografia"], [107, "Język angielski"]];
+          const PLAN = [[0, 1, 7, 2], [1, 0, 3, 6], [0, 5, 4, 1], [2, 0, 7, 3], [1, 0, 6, 4]];
+          const TOPICS = {
+            100: ["Ułamki zwykłe", "Procenty", "Potęgi", "Pierwiastki", "Wyrażenia algebraiczne", "Równania", "Pole trapezu", "Graniastosłupy"],
+            101: ["Części mowy", "Opowiadanie z dialogiem", "„Mały Książę” – bohater", "Wiersz – środki stylistyczne", "Zdanie złożone"],
+            102: ["Kongres wiedeński", "Powstanie listopadowe", "Wielka Emigracja", "Rewolucja przemysłowa"],
+            103: ["Tkanki roślinne", "Układ krwionośny", "Układ oddechowy", "Odporność"],
+            104: ["Ruch jednostajny", "Siła wypadkowa", "Praca i moc", "Energia mechaniczna"],
+            105: ["Tlenki", "Wodorotlenki", "Kwasy", "Sole"],
+            106: ["Klimat Polski", "Rzeźba terenu", "Ludność Polski"],
+            107: ["Present perfect", "Past simple vs present perfect", "Słownictwo: podróże"],
+          };
+          const name = new Map(SUBJ);
+          const data = msg.service_data || {};
+          const begin = new Date(today.getFullYear() - (today.getMonth() < 8 ? 1 : 0), 8, 1);
+          const from = data.start_date ? new Date(`${data.start_date}T00:00:00`) : begin;
+          const to = data.end_date ? new Date(`${data.end_date}T00:00:00`) : today;
+          const want = data.subject ? Number(data.subject) : null;
+          const lessons = [];
+          const seen = {};
+          for (let d = new Date(begin); d <= today; d.setDate(d.getDate() + 1)) {
+            const wd = d.getDay();
+            if (wd === 0 || wd === 6) continue;
+            const day = iso(d);
+            PLAN[wd - 1].forEach((si, i) => {
+              const [id] = SUBJ[si];
+              const list = TOPICS[id];
+              const n = (seen[id] = (seen[id] || 0) + 1);
+              if (d < from || d > to || (want !== null && want !== id)) return;
+              const absent = (d.getDate() % 9 === 4) && i < 3;
+              lessons.push({ date: day, lesson_no: i + 1, subject: name.get(id), subject_id: id, topic: list[(n - 1) % list.length], is_trip: false, absent });
+            });
+          }
+          lessons.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : a.lesson_no - b.lesson_no));
+          const subjects = SUBJ.map(([id, n]) => ({ id, name: n })).sort((a, b) => a.name.localeCompare(b.name, "pl"));
+          return { response: { lessons, subjects } };
         }
         if (msg.type === "call_service" && msg.domain === "librus_synergia" && msg.service === "get_message") {
           await new Promise((resolve) => setTimeout(resolve, 500));
