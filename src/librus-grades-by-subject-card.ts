@@ -1510,7 +1510,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     const L = (k: string): string => t(hass, `card.grades_by_subject.${k}` as TranslationKey);
     const lines = this._subjectLines(model, s, rows, period);
     return html`
-      <div class="explain subject" id="gbs-detail" role="region" aria-label=${s.subject} style="--x:4px">
+      <div class="explain subject" id="gbs-detail" role="region" aria-label=${s.subject}>
         <div class="body">
           <div class="head"><span class="cat-label">${s.subject}</span></div>
           <div class="lines">${lines}</div>
@@ -2068,6 +2068,11 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
         background:
           linear-gradient(var(--lc-chip-bg), var(--lc-chip-bg)),
           var(--card-background-color);
+      }
+      /* A subject's box opens under its whole row, not under one chip: no arrow
+         (pinned to the left edge it sat on the rounded corner). */
+      .explain.subject::before {
+        display: none;
       }
       .explain .grade-chip {
         margin-top: 1px;
