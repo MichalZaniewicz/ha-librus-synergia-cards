@@ -58,8 +58,9 @@ export function periodMonths(a: {
     const from = nextDay(first);
     const head = from.slice(0, 7);
     months = all.filter((m) => m >= head);
-    // The second semester starts after the 1st: its first month is partial.
-    if (!from.endsWith("-01") && months[0] === head && !keep(head)) months.shift();
+    // The second semester starts after the 1st: its first month is partial, dropped
+    // (like semester 1's last one) only when it is wholly past and empty.
+    if (!from.endsWith("-01") && months[0] === head && !keep(head) && head < now) months.shift();
   }
   return { months, split: -1, now };
 }

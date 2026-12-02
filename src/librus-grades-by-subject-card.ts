@@ -58,7 +58,7 @@ interface Subj {
   kind: Kind;
   teacher?: string;
   /** A correction -> the grade it corrects, and back (see `pair`). */
-  pairs: Map<GradeLogEntry, GradeLogEntry>;
+  pairs: CorrectionPairs;
   hasData: boolean;
   /** Thresholds of a point-graded subject (grade = 1 + thresholds reached). */
   thresholds?: number[];
@@ -146,8 +146,15 @@ function str(v: unknown): string | undefined {
 /** Pairs every correction with the grade it corrected (and back), when that
  * is unambiguous: same category and value, given earlier, the latest such
  * candidate, and no second candidate with the same date. */
-function pairCorrections(rows: Row[]): Map<GradeLogEntry, GradeLogEntry> {
-  const pairs = new Map<GradeLogEntry, GradeLogEntry>();
+interface CorrectionPairs {
+  /** correction -> the grade it corrects */
+  corrects: Map<GradeLogEntry, GradeLogEntry>;
+  /** corrected grade -> its correction */
+  correctedBy: Map<GradeLogEntry, GradeLogEntry>;
+}
+
+function pairCorrections(rows: Row[]): CorrectionPairs {
+  const pairs: CorrectionPairs = { corrects: new Map(), correctedBy: new Map() };
   const taken = new Set<GradeLogEntry>();
   for (const { g } of rows) {
     if (!g.improves || !g.date) continue;
@@ -168,8 +175,8 @@ function pairCorrections(rows: Row[]): Map<GradeLogEntry, GradeLogEntry> {
     if (!best) continue;
     if (candidates.filter((c) => c.date === best.date).length > 1) continue;
     taken.add(best);
-    pairs.set(g, best);
-    pairs.set(best, g);
+    pairs.corrects.set(g, best);
+    pairs.correctedBy.set(best, g);
   }
   return pairs;
 }
@@ -332,7 +339,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
       str(attrs[k])
     );
     const thresholds = Array.isArray(attrs.point_thresholds)
-      ? (attrs.point_thresholds as unknown[]).map(Number).filter((n) => Number.isFinite(n))
+      ? (attrs.point_thresholds as unknown[]).map(numOrNull).filter((n): n is number => n !== null)
       : undefined;
     return {
       entityId: s.entityId,
@@ -407,7 +414,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     if (avg !== null) return avg;
     if (pct === null) return null;
     const raw = s.attrs.point_thresholds;
-    const th = Array.isArray(raw) ? raw.map(Number).filter((n) => Number.isFinite(n)) : [];
+    const th = Array.isArray(raw) ? raw.map(numOrNull).filter((n): n is number => n !== null) : [];
     if (th.length >= 5 && th[0] > 0) {
       if (pct < th[0]) return 1 + Math.max(0, pct) / th[0];
       for (let i = 0; i < th.length - 1; i++) {
@@ -502,7 +509,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     const scroll = this._config.list_height ? html`<div class=${scrollCls}>${body.main}</div>` : body.main;
 
     return html`
-      <ha-card class="static" @keydown=${this._onCardKey}>
+      <ha-card class="static gbs" @keydown=${this._onCardKey}>
         <div class="header">
           <div class="icon-badge"><ha-icon icon=${icon}></ha-icon></div>
           <div class="title-block">
@@ -1357,15 +1364,16 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
       const prev = previousValue(g);
       kv.push([L("k_change"), prev !== undefined ? L("change_text", { date: day, from: prev, to: g.value }) : day]);
     }
-    const mate = s.pairs.get(g);
+    const earlier = s.pairs.corrects.get(g);
+    const later = s.pairs.correctedBy.get(g);
     const dateOf = (e: GradeLogEntry): string => (e.date ? formatShortDate(e.date, lang) : "");
     if (g.improves) {
       kv.push([
         L("k_improves"),
-        mate && mate.date ? L("improves_text", { value: g.improves, date: dateOf(mate) }) : L("improves_text_short", { value: g.improves }),
+        earlier && earlier.date ? L("improves_text", { value: g.improves, date: dateOf(earlier) }) : L("improves_text_short", { value: g.improves }),
       ]);
     }
-    if (g.improved && mate && mate.date) kv.push([L("k_improved_by"), L("improved_by_text", { value: mate.value, date: dateOf(mate) })]);
+    if (g.improved && later && later.date) kv.push([L("k_improved_by"), L("improved_by_text", { value: later.value, date: dateOf(later) })]);
     const meaning = isMark(g) ? MARK_MEANING[g.value.toLowerCase()] : undefined;
     if (meaning) kv.push([L("k_meaning"), t(hass, meaning)]);
     const prev = previousValue(g);
@@ -1457,12 +1465,12 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
       </div>`);
       const sixes = numOrNull(a.sixes_to_next_grade);
       const at = numOrNull(a.next_grade_at);
-      if (sixes !== null && sixes > 0 && predicted < 6) {
+      if (sixes !== null && sixes > 0 && at !== null && predicted < 6) {
         lines.push(html`<div class="fc-line">
           <ha-icon class="up" icon="mdi:menu-up"></ha-icon><span>${this._rich("card.grades_by_subject.to_next", {
             grade: predicted + 1,
             sixes: tCount(hass, sixes, "card.grades_by_subject.sixes"),
-            at: at !== null ? two(at) : "",
+            at: two(at),
           })}</span>
         </div>`);
       }
@@ -1534,7 +1542,7 @@ export class LibrusGradesBySubjectCard extends LibrusBaseCard {
     if (!all.length) {
       return { main: html`<div class="empty-line top">${t(hass, "card.grades_by_subject.empty_period")}</div>`, foot: nothing };
     }
-    const max = this._config?.max_items ?? DEFAULT_MAX;
+    const max = Math.max(1, this._config?.max_items ?? DEFAULT_MAX);
     const limit = this._recentLimit || max;
     const page = all.slice(0, limit);
     const todayIso = isoDate(new Date());

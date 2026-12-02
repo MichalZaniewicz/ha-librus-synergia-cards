@@ -269,102 +269,102 @@ export const librusEinkStyles = css`
     border-style: dashed;
   }
   /* grades-by-subject */
-  :host(.eink) .grade-chip.mark {
+  /* The global rule kills box-shadow with !important: marks are borders/outlines here. */
+  :host(.eink) .gbs .grade-chip.mark {
     background: #fff;
-    box-shadow: inset 0 0 0 1px #000;
+    border-width: 1px;
     color: #000;
     font-weight: 700;
   }
-  :host(.eink) .grade-chip.fix {
-    box-shadow: inset 0 0 0 1.5px #000, inset 0 -3px 0 #000;
+  :host(.eink) .gbs .grade-chip.fix {
+    border-bottom-width: 4px;
   }
-  :host(.eink) .grade-chip.edited::after {
+  :host(.eink) .gbs .grade-chip.edited::after {
     background: #000;
-    box-shadow: 0 0 0 1.5px #fff;
+    outline: 1.5px solid #fff;
   }
-  :host(.eink) .grade-chip .w {
+  :host(.eink) .gbs .grade-chip .w {
     opacity: 1;
   }
-  :host(.eink) .fin {
+  :host(.eink) .gbs .fin {
     background: #000;
     color: #fff;
   }
-  :host(.eink) .fin.prop,
-  :host(.eink) .frow .grade-chip.prop,
-  :host(.eink) .fnote .grade-chip.prop {
+  :host(.eink) .gbs .fin.prop,
+  :host(.eink) .gbs .frow .grade-chip.prop,
+  :host(.eink) .gbs .fnote .grade-chip.prop {
     background: #fff;
     color: #000;
     border: 1.5px dashed #000;
   }
-  :host(.eink) .tab[aria-selected="true"] {
+  :host(.eink) .gbs .tab[aria-selected="true"] {
     background: #000;
     color: #fff;
     border-color: #000;
   }
-  :host(.eink) .fchip.on {
+  :host(.eink) .gbs .fchip.on {
     background: #000;
     color: #fff;
     border-color: #000;
   }
-  :host(.eink) .explain {
+  :host(.eink) .gbs .explain {
     background: #fff;
     border: 1.5px solid #000;
   }
-  :host(.eink) .explain::before {
+  :host(.eink) .gbs .explain::before {
     background: #fff;
     border-color: #000;
   }
-  :host(.eink) .gc.sel .grade-chip {
+  :host(.eink) .gbs .gc.sel .grade-chip {
     outline: 2px solid #000;
   }
   /* grades-by-subject: expandable subjects */
-  /* (the global rule above kills box-shadow with !important: frames are outlines here) */
-  :host(.eink) .xp .srow.open {
+  :host(.eink) .gbs .xp .srow.open {
     background: #fff;
     outline: 1.5px solid #000;
     outline-offset: -1.5px;
   }
-  :host(.eink) .grow:hover {
+  :host(.eink) .gbs .grow:hover {
     background: #fff;
   }
-  :host(.eink) .grow.sel {
+  :host(.eink) .gbs .grow.sel {
     background: #fff;
     outline: 2px solid #000;
     outline-offset: -2px;
   }
-  :host(.eink) .xhead .xchev {
+  :host(.eink) .gbs .xhead .xchev {
     color: #000;
   }
-  :host(.eink) .xchev {
+  :host(.eink) .gbs .xchev {
     transition: none;
   }
   /* grades-by-subject: month by month */
-  :host(.eink) .mh.now span {
+  :host(.eink) .gbs .mh.now span {
     background: #000;
     color: #fff;
   }
-  :host(.eink) .mh.future {
+  :host(.eink) .gbs .mh.future {
     opacity: 1;
     font-weight: 600;
   }
-  :host(.eink) .mcell.now {
+  :host(.eink) .gbs .mcell.now {
     background: #fff;
     outline: 1.5px solid #000;
     outline-offset: -1.5px;
   }
-  :host(.eink) .bymonth.y .mcell.now {
+  :host(.eink) .gbs .bymonth.y .mcell.now {
     outline: 0;
   }
-  :host(.eink) .mcell.split,
-  :host(.eink) .mh.split {
+  :host(.eink) .gbs .mcell.split,
+  :host(.eink) .gbs .mh.split {
     border-color: #000;
   }
-  :host(.eink) .mgap {
+  :host(.eink) .gbs .mgap {
     background: #000;
   }
-  :host(.eink) .sep,
-  :host(.eink) .srow + .srow,
-  :host(.eink) .frow {
+  :host(.eink) .gbs .sep,
+  :host(.eink) .gbs .srow + .srow,
+  :host(.eink) .gbs .frow {
     border-color: #000;
   }
   :host(.eink) .lc-outage {
