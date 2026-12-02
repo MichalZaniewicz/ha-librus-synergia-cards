@@ -70,6 +70,7 @@ type EditorField =
         | "only_tomorrow"
         | "summary_only"
         | "hide_generate"
+        | "all_absences"
         | "hide_past"
         | "keep_unread"
         | "hide_changes"
@@ -273,7 +274,7 @@ const MAX_ITEMS_FIELD = (max: number): EditorField => ({
 export const EDITOR_FIELDS: Record<string, EditorField[]> = {
   "custom:librus-lesson-topics-card": [
     TITLE_FIELD,
-    { kind: "number", key: "days", label: "editor.school_days_shown", min: 1, max: 10 },
+    { kind: "number", key: "days", label: "editor.school_days_shown", min: 1, max: 20 },
   ],
   "custom:librus-school-trips-card": [TITLE_FIELD, MAX_ITEMS_FIELD(10)],
   "custom:librus-exam-prep-card": [
@@ -284,7 +285,10 @@ export const EDITOR_FIELDS: Record<string, EditorField[]> = {
   "custom:librus-library-card": [TITLE_FIELD],
   "custom:librus-cancelled-lessons-card": [TITLE_FIELD, MAX_ITEMS_FIELD(16)],
   "custom:librus-justifications-card": [TITLE_FIELD, MAX_ITEMS_FIELD(10)],
-  "custom:librus-catch-up-card": [TITLE_FIELD],
+  "custom:librus-catch-up-card": [
+    TITLE_FIELD,
+    { kind: "boolean", key: "all_absences", label: "editor.catch_up_all" },
+  ],
   "custom:librus-month-calendar-card": [
     TITLE_FIELD,
     { kind: "boolean", key: "hide_changes", label: "editor.hide_changes" },

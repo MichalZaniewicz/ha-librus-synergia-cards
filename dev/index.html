@@ -896,9 +896,9 @@
         [2, 1, "Geografia", "Strefy klimatyczne Ziemi", false, false],
         [2, 4, "Fizyka", "Ruch jednostajny prostoliniowy", false, false],
       ].map(([offset, lesson_no, subject, topic, is_trip, absent]) => ({ date: dayIso(offset), lesson_no, subject, topic, is_trip, absent }));
-      addEntity("sensor.lesson_topics", "lesson_topics", {
-      // Catch-up after the latest absence (integration 0.12.2+): made-up data.
-      catch_up: {
+      // Catch-up after the latest absence (integration 0.12.2+), and an
+      // earlier one in `periods` (0.12.59+): made-up data.
+      const latestAbsence = {
         from: iso(new Date(today.getTime() - 2 * 86400000)), to: iso(new Date(today.getTime() - 1 * 86400000)), days: 2,
         back_on: iso(today), back_today: true,
         lessons: [
@@ -912,7 +912,17 @@
         homework: [
           { id: 901, date: iso(new Date(today.getTime() - 2 * 86400000)), due_date: iso(new Date(today.getTime() + 1 * 86400000)), subject: "Matematyka", topic: "Zadania 1-5, str. 42" },
         ],
-      },
+      };
+      const earlierAbsence = {
+        from: dayIso(9), to: dayIso(9), days: 1, back_on: dayIso(8), back_today: false,
+        lessons: [
+          { date: dayIso(9), lesson_no: 3, subject: "Fizyka", topic: "Prędkość średnia" },
+          { date: dayIso(9), lesson_no: 5, subject: "Matematyka", topic: "Skracanie ułamków" },
+        ],
+        homework: [],
+      };
+      addEntity("sensor.lesson_topics", "lesson_topics", {
+        catch_up: { ...latestAbsence, periods: [earlierAbsence, latestAbsence] },
         today: topicRows.filter((r) => r.date === dayIso(0)),
         recent: topicRows,
       }, 3);

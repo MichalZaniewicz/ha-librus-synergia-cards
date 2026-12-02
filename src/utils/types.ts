@@ -40,6 +40,8 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   show_saturday?: boolean;
   /** Homework assignments / checklist cards: also list homework past its due date (hidden by default). */
   show_overdue?: boolean;
+  /** Catch up card: every absence of the last 3 weeks, not just the latest (integration 0.12.59+). */
+  all_absences?: boolean;
   /** Week timetable: show bell schedule times beneath lesson numbers. */
   show_hours?: boolean;
   /** Week timetable: `grid` (default) or `timeline`. Grades by subject (the

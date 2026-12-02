@@ -17,6 +17,8 @@ interface CatchUp {
   back_today: boolean;
   lessons: { date: string; lesson_no: number | null; subject: string | null; topic: string | null }[];
   homework: { id: number | string; date: string; due_date: string | null; subject: string | null; topic: string }[];
+  /** Every absence of the last 3 weeks, oldest first (integration 0.12.59+). */
+  periods?: Omit<CatchUp, "periods">[];
 }
 
 interface Row {
@@ -27,7 +29,8 @@ interface Row {
 }
 
 /**
- * What to catch up on after the latest absence, per subject: the lessons
+ * What to catch up on after the latest absence (or, with `all_absences`,
+ * every absence of the last 3 weeks), per subject: the lessons
  * missed with their topics and the homework given meanwhile. Ticks are kept
  * in `localStorage` (per browser), pruned to the current absence.
  */
@@ -97,8 +100,19 @@ export class LibrusCatchUpCard extends LibrusBaseCard {
     if (!("catch_up" in entity.attributes)) {
       return this._message(icon, title, t(hass, "card.catch_up.requires"));
     }
-    const cu = entity.attributes.catch_up as CatchUp | null;
-    if (!cu || (cu.lessons.length === 0 && cu.homework.length === 0)) {
+    const latest = entity.attributes.catch_up as CatchUp | null;
+    // `all_absences`: every absence of the last 3 weeks; an integration
+    // without `periods` only knows the latest one.
+    const periods = latest
+      ? this._config.all_absences && latest.periods?.length
+        ? latest.periods
+        : [latest]
+      : [];
+    const cu = {
+      lessons: periods.flatMap((p) => p.lessons),
+      homework: periods.flatMap((p) => p.homework),
+    };
+    if (!latest || (cu.lessons.length === 0 && cu.homework.length === 0)) {
       return this._message(icon, title, t(hass, "card.catch_up.empty"));
     }
     this._load(deviceId);
@@ -118,15 +132,21 @@ export class LibrusCatchUpCard extends LibrusBaseCard {
     }
     const keys = new Set([...groups.values()].flat().map((r) => r.key));
     const done = [...keys].filter((k) => this._done.has(k)).length;
+    const from = periods[0].from;
+    const to = periods[periods.length - 1].to;
     const period =
-      cu.from === cu.to
-        ? formatShortDate(cu.from, hass.language)
-        : `${formatShortDate(cu.from, hass.language)} – ${formatShortDate(cu.to, hass.language)}`;
-    const back = cu.back_today
+      from === to
+        ? formatShortDate(from, hass.language)
+        : `${formatShortDate(from, hass.language)} – ${formatShortDate(to, hass.language)}`;
+    const back = latest.back_today
       ? t(hass, "card.catch_up.back_today")
-      : cu.back_on
-        ? t(hass, "card.catch_up.back_on", { date: formatShortDate(cu.back_on, hass.language) })
+      : latest.back_on
+        ? t(hass, "card.catch_up.back_on", { date: formatShortDate(latest.back_on, hass.language) })
         : null;
+    const subtitle =
+      periods.length > 1
+        ? t(hass, "card.catch_up.subtitle_all", { absences: periods.length, period, count: groups.size })
+        : t(hass, "card.catch_up.subtitle", { period, count: groups.size });
 
     return html`
       <ha-card class="static">
@@ -134,9 +154,7 @@ export class LibrusCatchUpCard extends LibrusBaseCard {
           <div class="icon-badge amber"><ha-icon icon=${icon}></ha-icon></div>
           <div class="title-block">
             <div class="title">${title}</div>
-            <div class="subtitle">
-              ${t(hass, "card.catch_up.subtitle", { period, count: groups.size })}
-            </div>
+            <div class="subtitle">${subtitle}</div>
           </div>
           ${back ? html`<span class="pill">${back}</span>` : nothing}
         </div>
