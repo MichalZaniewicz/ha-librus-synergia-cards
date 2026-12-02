@@ -84,7 +84,10 @@ type EditorField =
         | "hide_plan"
         | "hide_notes"
         | "hide_filters"
-        | "hide_subject_colors";
+        | "hide_subject_colors"
+        | "show_dates"
+        | "hide_weights"
+        | "show_empty";
       label: TranslationKey;
     }
   | {
@@ -97,7 +100,7 @@ type EditorField =
     }
   | {
       kind: "select";
-      key: "mailbox" | "sort" | "mode" | "semester" | "layout" | "text_size" | "version" | "language" | "eink";
+      key: "mailbox" | "sort" | "mode" | "semester" | "layout" | "text_size" | "version" | "language" | "eink" | "default_view" | "subject_sort";
       label: TranslationKey;
       options: { value: string; label: TranslationKey }[];
     };
@@ -214,9 +217,33 @@ const SEMESTER_OPTIONS: { value: string; label: TranslationKey }[] = [
   { value: "2", label: "semester.second" },
 ];
 
+const SEMESTER_YEAR_OPTIONS: { value: string; label: TranslationKey }[] = [
+  ...SEMESTER_OPTIONS,
+  { value: "year", label: "semester.year" },
+];
+
+const VIEW_OPTIONS: { value: string; label: TranslationKey }[] = [
+  { value: "subjects", label: "card.grades_by_subject.view_subjects" },
+  { value: "recent", label: "card.grades_by_subject.view_recent" },
+  { value: "final", label: "card.grades_by_subject.view_final" },
+];
+
+const SUBJECT_SORT_OPTIONS: { value: string; label: TranslationKey }[] = [
+  { value: "name", label: "subject_sort.name" },
+  { value: "average", label: "subject_sort.average" },
+  { value: "average_asc", label: "subject_sort.average_asc" },
+  { value: "recent", label: "subject_sort.recent" },
+];
+
 const LAYOUT_OPTIONS: { value: string; label: TranslationKey }[] = [
   { value: "grid", label: "layout.grid" },
   { value: "timeline", label: "layout.timeline" },
+];
+
+const GBS_LAYOUT_OPTIONS: { value: string; label: TranslationKey }[] = [
+  { value: "list", label: "layout.list" },
+  { value: "expand", label: "layout.expand" },
+  { value: "months", label: "layout.months" },
 ];
 
 const CATEGORY_FILTER_FIELD: EditorField = { kind: "text", key: "category_filter", label: "editor.category_filter" };
@@ -362,6 +389,18 @@ export const EDITOR_FIELDS: Record<string, EditorField[]> = {
   "custom:librus-grade-simulator-card": [{ kind: "subject" }],
   "custom:librus-semester-comparison-card": [TITLE_FIELD],
   "custom:librus-grades-by-month-card": [TITLE_FIELD, { kind: "subject" }],
+  "custom:librus-grades-by-subject-card": [
+    TITLE_FIELD,
+    { kind: "select", key: "default_view", label: "editor.default_view", options: VIEW_OPTIONS },
+    { kind: "select", key: "layout", label: "editor.subjects_layout", options: GBS_LAYOUT_OPTIONS },
+    { kind: "select", key: "semester", label: "editor.semester", options: SEMESTER_YEAR_OPTIONS },
+    { kind: "select", key: "subject_sort", label: "editor.subject_sort", options: SUBJECT_SORT_OPTIONS },
+    { kind: "boolean", key: "show_dates", label: "editor.show_dates" },
+    { kind: "boolean", key: "hide_weights", label: "editor.hide_weights" },
+    { kind: "boolean", key: "show_empty", label: "editor.show_empty" },
+    MAX_ITEMS_FIELD(100),
+    { kind: "boolean", key: "hide_teacher", label: "editor.hide_teacher" },
+  ],
   "custom:librus-subject-trends-card": [
     TITLE_FIELD,
     { kind: "number", key: "days", label: "editor.days_back", min: 7, max: 180 },
@@ -451,7 +490,7 @@ addField(["exam-countdown", "free-days"], {
   max: 20,
 });
 addField(["announcements", "messages", "recent-activity", "behaviour-notices", "descriptive-grades"], SORT_FIELD);
-addField(["grade-log", "subject-grades", "descriptive-grades", "latest-grade", "behaviour-grade"], {
+addField(["grade-log", "subject-grades", "descriptive-grades", "latest-grade", "behaviour-grade", "grades-by-subject"], {
   kind: "boolean",
   key: "hide_comments",
   label: "editor.hide_comments",
@@ -459,7 +498,7 @@ addField(["grade-log", "subject-grades", "descriptive-grades", "latest-grade", "
 addField(["bell-schedule", "today-lessons", "tomorrow"], { kind: "boolean", key: "hide_room", label: "editor.hide_room" });
 // Subject colours (integration 0.12.44+) are on by default; this turns them off.
 addField(
-  ["week-timetable", "today-lessons", "tomorrow", "bell-schedule", "school-day", "grades", "grade-log"],
+  ["week-timetable", "today-lessons", "tomorrow", "bell-schedule", "school-day", "grades", "grade-log", "grades-by-subject"],
   { kind: "boolean", key: "hide_subject_colors", label: "editor.hide_subject_colors" }
 );
 addField(["behaviour-grade"], { kind: "boolean", key: "hide_history", label: "editor.hide_history" });
@@ -470,14 +509,14 @@ addField(["homework-assignments", "homework-checklist"], {
   label: "editor.show_overdue",
 });
 addField(
-  ["attendance", "attendance-heatmap", "attendance-subject", "attendance-weekday", "grades-radar", "subject-attendance"],
+  ["attendance", "attendance-heatmap", "attendance-subject", "attendance-weekday", "grades-radar", "subject-attendance", "grades-by-subject"],
   { kind: "boolean", key: "hide_legend", label: "editor.hide_legend" }
 );
 addField(
   [
     "agenda", "announcements", "behaviour-notices", "descriptive-grades", "grade-log", "grades", "hero-history",
     "homework-assignments", "homework-checklist", "lesson-topics", "messages", "recent-activity",
-    "subject-grades", "substitutions", "teachers", "tomorrow",
+    "subject-grades", "substitutions", "teachers", "tomorrow", "grades-by-subject",
   ],
   { kind: "number", key: "list_height", label: "editor.list_height", min: 120, max: 1200 }
 );
@@ -860,7 +899,7 @@ export class LibrusCardEditor extends LitElement {
     this._patch({ subject_id: Number.isNaN(next as number) ? undefined : next });
   }
 
-  private _pickSelect(field: { key: "mailbox" | "sort" | "mode" | "semester" | "layout" | "text_size" | "version" | "language" | "eink"; options: { value: string }[] }, ev: Event): void {
+  private _pickSelect(field: { key: "mailbox" | "sort" | "mode" | "semester" | "layout" | "text_size" | "version" | "language" | "eink" | "default_view" | "subject_sort"; options: { value: string }[] }, ev: Event): void {
     const value = LibrusCardEditor._selectValue(ev);
     if (!value) return;
     const raw = this._config?.[field.key];

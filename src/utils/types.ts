@@ -42,8 +42,9 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   show_overdue?: boolean;
   /** Week timetable: show bell schedule times beneath lesson numbers. */
   show_hours?: boolean;
-  /** Week timetable: rows of lesson numbers (default) or lessons on a time axis. */
-  layout?: "grid" | "timeline";
+  /** Week timetable: `grid` (default) or `timeline`. Grades by subject (the
+   * Subjects view only): `list` (default), `expand` or `months`. */
+  layout?: "grid" | "timeline" | "list" | "expand" | "months";
   /** Grade log: also list descriptive grades (off by default). */
   show_descriptive?: boolean;
   /** Grade log / Descriptive grades: don't show who gave each grade. */
@@ -67,7 +68,7 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   /** Which tone the Hero/Archetype card shows ("archetype" default). */
   mode?: "archetype" | "hero";
   /** Semester in numbers card: which semester ("auto" = the current one). */
-  semester?: "auto" | "1" | "2";
+  semester?: "auto" | "1" | "2" | "year";
   /** Tap behaviour for the glanceable cards (navigate / more-info / url / call-service).
    * Configured via YAML - see the README. */
   tap_action?: ActionConfig;
@@ -128,6 +129,18 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   hide_room?: boolean;
   /** First-lesson card: show only the next school day. */
   only_tomorrow?: boolean;
+  /** Grades by subject: which view opens first ("subjects" default). */
+  default_view?: "subjects" | "recent" | "final";
+  /** Grades by subject: which tabs to show (YAML only; one entry = no tabs). */
+  views?: ("subjects" | "recent" | "final")[];
+  /** Grades by subject: the order of the subjects ("name" default). */
+  subject_sort?: "name" | "average" | "average_asc" | "recent";
+  /** Grades by subject: show the dates under the grades from the start. */
+  show_dates?: boolean;
+  /** Grades by subject: no weight digit on the grades. */
+  hide_weights?: boolean;
+  /** Grades by subject: also list subjects with no grades this year. */
+  show_empty?: boolean;
   /** AI summary card: headline, warning and to-dos only (no section tabs). */
   summary_only?: boolean;
   /** AI summary card: hide the "Generate now" button. */

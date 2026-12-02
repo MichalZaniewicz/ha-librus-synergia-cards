@@ -118,7 +118,7 @@ export class LibrusSemesterCard extends LibrusBaseCard {
       return this._message(icon, title, t(hass, "card.semester.requires"));
     }
     const summary = overall.attributes.semester_summary as SemesterSummary | null;
-    const picked = this._config.semester && this._config.semester !== "auto" ? this._config.semester : undefined;
+    const picked = this._config.semester === "1" || this._config.semester === "2" ? this._config.semester : undefined;
     if (!summary) return this._message(icon, title, t(hass, "card.semester.empty"));
     const s = summary.semesters[picked ?? String(summary.current)];
     if (!s) return this._message(icon, title, t(hass, "card.semester.not_started"));
