@@ -17,7 +17,7 @@ interface CatchUp {
   back_today: boolean;
   lessons: { date: string; lesson_no: number | null; subject: string | null; topic: string | null }[];
   homework: { id: number | string; date: string; due_date: string | null; subject: string | null; topic: string }[];
-  /** Every absence of the last 3 weeks, oldest first (integration 0.12.59+). */
+  /** Every absence of the last 3 weeks, oldest first (integration 0.12.60+). */
   periods?: Omit<CatchUp, "periods">[];
 }
 

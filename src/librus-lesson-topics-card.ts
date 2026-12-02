@@ -12,7 +12,7 @@ import { hasLibrusService, serviceErrorText } from "./utils/services";
 
 /** One lesson with its topic: a row of the Lesson topics sensor's `recent`
  * attribute (integration 0.12.0+) or of the `get_lesson_topics` action
- * (0.12.59+, which adds `subject_id`). */
+ * (0.12.60+, which adds `subject_id`). */
 interface TopicRow {
   date: string;
   lesson_no: number | null;
