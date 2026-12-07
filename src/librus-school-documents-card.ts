@@ -7,7 +7,7 @@ import { librusTokens, librusSharedStyles } from "./utils/style-tokens";
 import { t } from "./utils/localize";
 import { librusCardEditor } from "./utils/card-editor";
 import { formatShortDate } from "./utils/format";
-import { downloadSchoolFile, DownloadHttpError } from "./utils/services";
+import { downloadSchoolFile, DownloadHttpError, downloadErrorKey, type DownloadErrorKey } from "./utils/services";
 
 /** One document in the School documents sensor's `recent` attribute. */
 interface SchoolDocument {
@@ -40,7 +40,7 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
   @state() private _config?: LibrusCardConfig;
   /** Per-document download state; "link" = the download answered 404, the
    * row links to Synergia now. */
-  @state() private _fileState: Record<string, "loading" | "error" | "link"> = {};
+  @state() private _fileState: Record<string, "loading" | "link" | DownloadErrorKey> = {};
 
   public static getConfigElement(): LovelaceCardEditor {
     return librusCardEditor();
@@ -111,9 +111,13 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
                     >`
                   : nothing}
               </span>
-              ${this._fileState[doc.id] === "error"
-                ? html`<span class="doc-error">${t(hass, "card.school_documents.download_error")}</span>`
-                : nothing}
+              ${this._fileState[doc.id] === "loading"
+                ? html`<span class="doc-loading">${t(hass, "download.loading")}</span>`
+                : this._fileState[doc.id] && this._fileState[doc.id] !== "link"
+                  ? html`<span class="doc-error"
+                      >${t(hass, this._fileState[doc.id] as DownloadErrorKey)}</span
+                    >`
+                  : nothing}
               <ha-icon
                 class="open"
                 icon=${link
@@ -161,7 +165,7 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
         window.open(url, "_blank", "noopener,noreferrer");
         this._fileState = { ...this._fileState, [doc.id]: "link" };
       } else {
-        this._fileState = { ...this._fileState, [doc.id]: "error" };
+        this._fileState = { ...this._fileState, [doc.id]: downloadErrorKey(err) };
       }
     }
   }
@@ -203,9 +207,15 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
       .doc:disabled {
         cursor: progress;
       }
-      .doc-error {
+      .doc-error,
+      .doc-loading {
         font-size: 0.72rem;
         color: var(--lc-bad);
+        max-width: 45%;
+        text-align: right;
+      }
+      .doc-loading {
+        color: var(--secondary-text-color);
         white-space: nowrap;
       }
       .doc:hover {

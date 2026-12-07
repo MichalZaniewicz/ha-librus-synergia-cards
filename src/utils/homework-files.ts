@@ -1,7 +1,7 @@
 import { html, css, nothing, type TemplateResult } from "lit";
 import { t } from "./localize";
 import type { LibrusHass } from "./types";
-import { downloadHomeworkAttachment } from "./services";
+import { downloadHomeworkAttachment, downloadErrorKey, type DownloadErrorKey } from "./services";
 
 /** A file a teacher attached to a homework assignment (newer integration). */
 export interface HomeworkFile {
@@ -9,7 +9,7 @@ export interface HomeworkFile {
   filename: string | null;
 }
 
-export type FileState = Record<string, "loading" | "error">;
+export type FileState = Record<string, "loading" | DownloadErrorKey>;
 
 /**
  * Download one homework file. `update` applies a change to the card's
@@ -34,8 +34,9 @@ export async function downloadHomeworkFile(
       delete next[file.id];
       return next;
     });
-  } catch {
-    update((current) => ({ ...current, [file.id]: "error" }));
+  } catch (err) {
+    const key = downloadErrorKey(err);
+    update((current) => ({ ...current, [file.id]: key }));
   }
 }
 
@@ -60,9 +61,11 @@ export function renderHomeworkFiles(
         >
           <ha-icon icon=${fileState === "loading" ? "mdi:progress-download" : "mdi:paperclip"}></ha-icon>
           <span class="file-name">${file.filename ?? file.id}</span>
-          ${fileState === "error"
-            ? html`<span class="file-error">${t(hass, "card.homework_checklist.file_error")}</span>`
-            : nothing}
+          ${fileState === "loading"
+            ? html`<span class="file-loading">${t(hass, "download.loading")}</span>`
+            : fileState
+              ? html`<span class="file-error">${t(hass, fileState)}</span>`
+              : nothing}
         </button>`;
       })}
     </div>
@@ -100,6 +103,10 @@ export const homeworkFileStyles = css`
   }
   .file-error {
     color: var(--lc-bad);
+    margin-left: 6px;
+  }
+  .file-loading {
+    color: var(--secondary-text-color);
     margin-left: 6px;
   }
 `;

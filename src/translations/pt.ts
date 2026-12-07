@@ -63,7 +63,6 @@ export const pt: Record<keyof typeof en, string> = {
   "card.school_documents.requires": "Requer ha-librus-synergia 0.12.0+ (sensor Documentos da escola)",
   "card.school_documents.new": "novo",
   "card.school_documents.added": "adicionado a {date}",
-  "card.school_documents.download_error": "falha na transferência",
   "card.justifications.title": "Justificações",
   "card.justifications.subtitle_pending": "à espera da escola: {count}",
   "card.justifications.subtitle_done": "nada à espera da escola",
@@ -390,7 +389,6 @@ export const pt: Record<keyof typeof en, string> = {
   "card.messages.read_notice": "Abrir marca-a como lida no Librus",
   "card.messages.fetch_failed": "Não foi possível carregar a mensagem completa",
   "card.messages.attachment_notice": "Toque num ficheiro para o transferir para este dispositivo",
-  "card.messages.attachment_error": "não foi possível transferir - requer a integração 0.12.0+",
   "card.messages.to": "Para {name}",
   "card.messages.read_all": "Lida",
   "card.messages.read_some": "Lida por {read} de {total}",
@@ -806,7 +804,6 @@ export const pt: Record<keyof typeof en, string> = {
 
   "card.homework_checklist.title": "Lista de trabalhos de casa",
   "card.homework_checklist.progress": "{done}/{total} feitos",
-  "card.homework_checklist.file_error": "não foi possível transferir",
 
   "card.semester_comparison.title": "Comparação de semestres",
   "card.semester_comparison.subtitle": "Semestre 1 vs 2, por disciplina",
@@ -1156,4 +1153,8 @@ export const pt: Record<keyof typeof en, string> = {
   "editor.show_dates": "Mostrar as datas sob as notas",
   "editor.hide_weights": "Ocultar pesos",
   "editor.show_empty": "Mostrar disciplinas sem notas",
+  "download.failed": "não foi possível transferir",
+  "download.not_found": "o ficheiro não existe no Librus",
+  "download.librus_failed": "o Librus não enviou o ficheiro - tente daqui a pouco",
+  "download.loading": "a transferir…",
 };

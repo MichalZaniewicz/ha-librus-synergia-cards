@@ -63,7 +63,6 @@ export const de: Record<keyof typeof en, string> = {
   "card.school_documents.requires": "Benötigt ha-librus-synergia 0.12.0+ (Sensor Schuldokumente)",
   "card.school_documents.new": "neu",
   "card.school_documents.added": "hinzugefügt {date}",
-  "card.school_documents.download_error": "Download fehlgeschlagen",
   "card.justifications.title": "Entschuldigungen",
   "card.justifications.subtitle_pending": "wartet auf die Schule: {count}",
   "card.justifications.subtitle_done": "nichts wartet auf die Schule",
@@ -390,7 +389,6 @@ export const de: Record<keyof typeof en, string> = {
   "card.messages.read_notice": "Beim Öffnen wird sie in Librus als gelesen markiert",
   "card.messages.fetch_failed": "Vollständige Nachricht konnte nicht geladen werden",
   "card.messages.attachment_notice": "Tippe auf eine Datei, um sie auf dieses Gerät zu laden",
-  "card.messages.attachment_error": "Download fehlgeschlagen - benötigt Integration 0.12.0+",
   "card.messages.to": "An {name}",
   "card.messages.read_all": "Gelesen",
   "card.messages.read_some": "{read} von {total} gelesen",
@@ -806,7 +804,6 @@ export const de: Record<keyof typeof en, string> = {
 
   "card.homework_checklist.title": "Hausaufgaben-Checkliste",
   "card.homework_checklist.progress": "{done}/{total} erledigt",
-  "card.homework_checklist.file_error": "Download fehlgeschlagen",
 
   "card.semester_comparison.title": "Halbjahresvergleich",
   "card.semester_comparison.subtitle": "Halbjahr 1 vs. 2, nach Fach",
@@ -1156,4 +1153,8 @@ export const de: Record<keyof typeof en, string> = {
   "editor.show_dates": "Datum unter den Noten anzeigen",
   "editor.hide_weights": "Gewichte ausblenden",
   "editor.show_empty": "Fächer ohne Noten anzeigen",
+  "download.failed": "Download fehlgeschlagen",
+  "download.not_found": "Datei in Librus nicht gefunden",
+  "download.librus_failed": "Librus hat die Datei nicht geliefert - gleich noch einmal versuchen",
+  "download.loading": "wird geladen…",
 };

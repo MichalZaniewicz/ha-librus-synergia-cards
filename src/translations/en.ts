@@ -62,7 +62,6 @@ export const en = {
   "card.school_documents.requires": "Needs ha-librus-synergia 0.12.0+ (School documents sensor)",
   "card.school_documents.new": "new",
   "card.school_documents.added": "added {date}",
-  "card.school_documents.download_error": "download failed",
   "card.justifications.title": "Justifications",
   "card.justifications.subtitle_pending": "waiting for the school: {count}",
   "card.justifications.subtitle_done": "nothing waiting for the school",
@@ -389,7 +388,6 @@ export const en = {
   "card.messages.read_notice": "Opening marks it as read in Librus",
   "card.messages.fetch_failed": "Couldn't load the full message",
   "card.messages.attachment_notice": "Tap a file to download it to this device",
-  "card.messages.attachment_error": "couldn't download - needs integration 0.12.0+",
   "card.messages.to": "To {name}",
   "card.messages.read_all": "Read",
   "card.messages.read_some": "Read by {read} of {total}",
@@ -805,7 +803,6 @@ export const en = {
 
   "card.homework_checklist.title": "Homework checklist",
   "card.homework_checklist.progress": "{done}/{total} done",
-  "card.homework_checklist.file_error": "couldn't download",
 
   "card.semester_comparison.title": "Semester comparison",
   "card.semester_comparison.subtitle": "Semester 1 vs 2, by subject",
@@ -1155,4 +1152,8 @@ export const en = {
   "editor.show_dates": "Show dates under grades",
   "editor.hide_weights": "Hide weights",
   "editor.show_empty": "Show subjects without grades",
+  "download.failed": "couldn't download",
+  "download.not_found": "file not found in Librus",
+  "download.librus_failed": "Librus didn't send the file - try again in a moment",
+  "download.loading": "downloading…",
 } as const;

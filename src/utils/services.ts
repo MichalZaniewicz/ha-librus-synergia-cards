@@ -221,6 +221,20 @@ export class DownloadHttpError extends Error {
   }
 }
 
+/** Translation key of the line shown under a failed download. A 404 is a
+ * file Librus no longer has (or, before 0.12.0, an integration without the
+ * download view); 502/503/504 is the integration saying Librus didn't hand
+ * the file over (the cause is in Home Assistant's log). */
+export type DownloadErrorKey = "download.failed" | "download.not_found" | "download.librus_failed";
+
+export function downloadErrorKey(err: unknown): DownloadErrorKey {
+  if (err instanceof DownloadHttpError) {
+    if (err.status === 404) return "download.not_found";
+    if (err.status === 502 || err.status === 503 || err.status === 504) return "download.librus_failed";
+  }
+  return "download.failed";
+}
+
 async function downloadFile(hass: LibrusHass, path: string, fallbackName: string): Promise<void> {
   const withAuth = hass as unknown as {
     fetchWithAuth?: (path: string, init?: RequestInit) => Promise<Response>;

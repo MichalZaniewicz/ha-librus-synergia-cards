@@ -63,7 +63,6 @@ export const uk: Record<keyof typeof en, string> = {
   "card.school_documents.requires": "Потрібна ha-librus-synergia 0.12.0+ (сенсор Шкільні документи)",
   "card.school_documents.new": "новий",
   "card.school_documents.added": "додано {date}",
-  "card.school_documents.download_error": "не вдалося завантажити",
   "card.justifications.title": "Пояснення відсутності",
   "card.justifications.subtitle_pending": "чекають на рішення школи: {count}",
   "card.justifications.subtitle_done": "нічого не чекає на рішення школи",
@@ -390,7 +389,6 @@ export const uk: Record<keyof typeof en, string> = {
   "card.messages.read_notice": "Відкриття позначає його як прочитане в Librus",
   "card.messages.fetch_failed": "Не вдалося завантажити повне повідомлення",
   "card.messages.attachment_notice": "Натисніть файл, щоб завантажити його на цей пристрій",
-  "card.messages.attachment_error": "не вдалося завантажити - потрібна інтеграція 0.12.0+",
   "card.messages.to": "Кому: {name}",
   "card.messages.read_all": "Прочитано",
   "card.messages.read_some": "Прочитали {read} з {total}",
@@ -806,7 +804,6 @@ export const uk: Record<keyof typeof en, string> = {
 
   "card.homework_checklist.title": "Список домашніх завдань",
   "card.homework_checklist.progress": "виконано {done}/{total}",
-  "card.homework_checklist.file_error": "не вдалося завантажити",
 
   "card.semester_comparison.title": "Порівняння семестрів",
   "card.semester_comparison.subtitle": "Семестр 1 проти 2, за предметами",
@@ -1156,4 +1153,8 @@ export const uk: Record<keyof typeof en, string> = {
   "editor.show_dates": "Показувати дати під оцінками",
   "editor.hide_weights": "Сховати ваги",
   "editor.show_empty": "Показувати предмети без оцінок",
+  "download.failed": "не вдалося завантажити",
+  "download.not_found": "файлу немає в Librus",
+  "download.librus_failed": "Librus не віддав файл - спробуйте за хвилину",
+  "download.loading": "завантаження…",
 };

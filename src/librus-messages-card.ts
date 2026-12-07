@@ -11,6 +11,8 @@ import {
   fetchFullMessage,
   type FullMessage,
   downloadAttachment,
+  downloadErrorKey,
+  type DownloadErrorKey,
   fetchRecipients,
   sendMessage,
   withdrawMessage,
@@ -561,7 +563,7 @@ export class LibrusMessagesCard extends LibrusBaseCard {
   }
 
   /** Attachment key ("message:attachment") -> download state. */
-  @state() private _attachmentState: Record<string, "loading" | "error"> = {};
+  @state() private _attachmentState: Record<string, "loading" | DownloadErrorKey> = {};
 
   private async _download(ev: Event, messageId: string, attachmentId: string, key: string, name: string): Promise<void> {
     ev.stopPropagation();
@@ -573,8 +575,8 @@ export class LibrusMessagesCard extends LibrusBaseCard {
       const next = { ...this._attachmentState };
       delete next[key];
       this._attachmentState = next;
-    } catch {
-      this._attachmentState = { ...this._attachmentState, [key]: "error" };
+    } catch (err) {
+      this._attachmentState = { ...this._attachmentState, [key]: downloadErrorKey(err) };
     }
   }
 
@@ -614,9 +616,11 @@ export class LibrusMessagesCard extends LibrusBaseCard {
                   >
                     <ha-icon icon=${state === "loading" ? "mdi:progress-download" : "mdi:paperclip"}></ha-icon>
                     <span class="attachment-name">${a.filename ?? a.id}</span>
-                    ${state === "error"
-                      ? html`<span class="attachment-error">${t(hass, "card.messages.attachment_error")}</span>`
-                      : nothing}
+                    ${state === "loading"
+                      ? html`<span class="attachment-loading">${t(hass, "download.loading")}</span>`
+                      : state
+                        ? html`<span class="attachment-error">${t(hass, state)}</span>`
+                        : nothing}
                   </button>`;
                 })}
                 <div class="read-notice">${t(hass, "card.messages.attachment_notice")}</div>
@@ -1195,6 +1199,10 @@ export class LibrusMessagesCard extends LibrusBaseCard {
       }
       .attachment-error {
         color: var(--lc-bad);
+        margin-left: 6px;
+      }
+      .attachment-loading {
+        color: var(--secondary-text-color);
         margin-left: 6px;
       }
       .attachment ha-icon {
