@@ -7,7 +7,13 @@ import { librusTokens, librusSharedStyles } from "./utils/style-tokens";
 import { t } from "./utils/localize";
 import { librusCardEditor } from "./utils/card-editor";
 import { formatShortDate } from "./utils/format";
-import { downloadSchoolFile, DownloadHttpError, downloadErrorKey, type DownloadErrorKey } from "./utils/services";
+import {
+  downloadSchoolFile,
+  DownloadHttpError,
+  downloadErrorKey,
+  type DownloadErrorKey,
+  type DownloadState,
+} from "./utils/services";
 
 /** One document in the School documents sensor's `recent` attribute. */
 interface SchoolDocument {
@@ -40,7 +46,7 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
   @state() private _config?: LibrusCardConfig;
   /** Per-document download state; "link" = the download answered 404, the
    * row links to Synergia now. */
-  @state() private _fileState: Record<string, "loading" | "link" | DownloadErrorKey> = {};
+  @state() private _fileState: Record<string, DownloadState | "link"> = {};
 
   public static getConfigElement(): LovelaceCardEditor {
     return librusCardEditor();
@@ -113,7 +119,9 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
               </span>
               ${this._fileState[doc.id] === "loading"
                 ? html`<span class="doc-loading">${t(hass, "download.loading")}</span>`
-                : this._fileState[doc.id] && this._fileState[doc.id] !== "link"
+                : this._fileState[doc.id] === "done"
+                  ? html`<span class="doc-done">${t(hass, "download.done")}</span>`
+                  : this._fileState[doc.id] && this._fileState[doc.id] !== "link"
                   ? html`<span class="doc-error"
                       >${t(hass, this._fileState[doc.id] as DownloadErrorKey)}</span
                     >`
@@ -124,7 +132,9 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
                   ? "mdi:open-in-new"
                   : this._fileState[doc.id] === "loading"
                     ? "mdi:progress-download"
-                    : "mdi:download"}
+                    : this._fileState[doc.id] === "done"
+                      ? "mdi:check"
+                      : "mdi:download"}
               ></ha-icon>
             `;
             if (link) {
@@ -151,9 +161,7 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
     this._fileState = { ...this._fileState, [doc.id]: "loading" };
     try {
       await downloadSchoolFile(this.hass, deviceId, doc.id, doc.name);
-      const next = { ...this._fileState };
-      delete next[doc.id];
-      this._fileState = next;
+      this._fileState = { ...this._fileState, [doc.id]: "done" };
     } catch (err) {
       // A 404 (an integration older than 0.12.5 has no download view, or
       // this document can't be fetched) falls back to this document's
@@ -216,6 +224,11 @@ export class LibrusSchoolDocumentsCard extends LibrusBaseCard {
       }
       .doc-loading {
         color: var(--secondary-text-color);
+        white-space: nowrap;
+      }
+      .doc-done {
+        font-size: 0.72rem;
+        color: var(--lc-good);
         white-space: nowrap;
       }
       .doc:hover {

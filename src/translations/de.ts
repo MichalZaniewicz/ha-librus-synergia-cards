@@ -1157,4 +1157,5 @@ export const de: Record<keyof typeof en, string> = {
   "download.not_found": "Datei in Librus nicht gefunden",
   "download.librus_failed": "Librus hat die Datei nicht geliefert - gleich noch einmal versuchen",
   "download.loading": "wird geladen…",
+  "download.done": "heruntergeladen",
 };

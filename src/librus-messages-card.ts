@@ -12,7 +12,7 @@ import {
   type FullMessage,
   downloadAttachment,
   downloadErrorKey,
-  type DownloadErrorKey,
+  type DownloadState,
   fetchRecipients,
   sendMessage,
   withdrawMessage,
@@ -563,7 +563,7 @@ export class LibrusMessagesCard extends LibrusBaseCard {
   }
 
   /** Attachment key ("message:attachment") -> download state. */
-  @state() private _attachmentState: Record<string, "loading" | DownloadErrorKey> = {};
+  @state() private _attachmentState: Record<string, DownloadState> = {};
 
   private async _download(ev: Event, messageId: string, attachmentId: string, key: string, name: string): Promise<void> {
     ev.stopPropagation();
@@ -572,9 +572,7 @@ export class LibrusMessagesCard extends LibrusBaseCard {
     this._attachmentState = { ...this._attachmentState, [key]: "loading" };
     try {
       await downloadAttachment(this.hass, resolved.deviceId, messageId, attachmentId, name);
-      const next = { ...this._attachmentState };
-      delete next[key];
-      this._attachmentState = next;
+      this._attachmentState = { ...this._attachmentState, [key]: "done" };
     } catch (err) {
       this._attachmentState = { ...this._attachmentState, [key]: downloadErrorKey(err) };
     }
@@ -618,9 +616,13 @@ export class LibrusMessagesCard extends LibrusBaseCard {
                     <span class="attachment-name">${a.filename ?? a.id}</span>
                     ${state === "loading"
                       ? html`<span class="attachment-loading">${t(hass, "download.loading")}</span>`
-                      : state
-                        ? html`<span class="attachment-error">${t(hass, state)}</span>`
-                        : nothing}
+                      : state === "done"
+                        ? html`<span class="attachment-done"
+                            ><ha-icon icon="mdi:check"></ha-icon>${t(hass, "download.done")}</span
+                          >`
+                        : state
+                          ? html`<span class="attachment-error">${t(hass, state)}</span>`
+                          : nothing}
                   </button>`;
                 })}
                 <div class="read-notice">${t(hass, "card.messages.attachment_notice")}</div>
@@ -1203,6 +1205,13 @@ export class LibrusMessagesCard extends LibrusBaseCard {
       }
       .attachment-loading {
         color: var(--secondary-text-color);
+        margin-left: 6px;
+      }
+      .attachment-done {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        color: var(--lc-good);
         margin-left: 6px;
       }
       .attachment ha-icon {

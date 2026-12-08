@@ -1157,4 +1157,5 @@ export const uk: Record<keyof typeof en, string> = {
   "download.not_found": "файлу немає в Librus",
   "download.librus_failed": "Librus не віддав файл - спробуйте за хвилину",
   "download.loading": "завантаження…",
+  "download.done": "завантажено",
 };

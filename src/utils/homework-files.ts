@@ -1,7 +1,7 @@
 import { html, css, nothing, type TemplateResult } from "lit";
 import { t } from "./localize";
 import type { LibrusHass } from "./types";
-import { downloadHomeworkAttachment, downloadErrorKey, type DownloadErrorKey } from "./services";
+import { downloadHomeworkAttachment, downloadErrorKey, type DownloadState } from "./services";
 
 /** A file a teacher attached to a homework assignment (newer integration). */
 export interface HomeworkFile {
@@ -9,7 +9,7 @@ export interface HomeworkFile {
   filename: string | null;
 }
 
-export type FileState = Record<string, "loading" | DownloadErrorKey>;
+export type FileState = Record<string, DownloadState>;
 
 /**
  * Download one homework file. `update` applies a change to the card's
@@ -29,11 +29,7 @@ export async function downloadHomeworkFile(
   update((current) => ({ ...current, [file.id]: "loading" }));
   try {
     await downloadHomeworkAttachment(hass, deviceId, file.id, file.filename ?? file.id);
-    update((current) => {
-      const next = { ...current };
-      delete next[file.id];
-      return next;
-    });
+    update((current) => ({ ...current, [file.id]: "done" }));
   } catch (err) {
     const key = downloadErrorKey(err);
     update((current) => ({ ...current, [file.id]: key }));
@@ -63,9 +59,11 @@ export function renderHomeworkFiles(
           <span class="file-name">${file.filename ?? file.id}</span>
           ${fileState === "loading"
             ? html`<span class="file-loading">${t(hass, "download.loading")}</span>`
-            : fileState
-              ? html`<span class="file-error">${t(hass, fileState)}</span>`
-              : nothing}
+            : fileState === "done"
+              ? html`<span class="file-done"><ha-icon icon="mdi:check"></ha-icon>${t(hass, "download.done")}</span>`
+              : fileState
+                ? html`<span class="file-error">${t(hass, fileState)}</span>`
+                : nothing}
         </button>`;
       })}
     </div>
@@ -107,6 +105,13 @@ export const homeworkFileStyles = css`
   }
   .file-loading {
     color: var(--secondary-text-color);
+    margin-left: 6px;
+  }
+  .file-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--lc-good);
     margin-left: 6px;
   }
 `;

@@ -227,6 +227,9 @@ export class DownloadHttpError extends Error {
  * the file over (the cause is in Home Assistant's log). */
 export type DownloadErrorKey = "download.failed" | "download.not_found" | "download.librus_failed";
 
+/** A file's download state on a card: running, finished, or why it failed. */
+export type DownloadState = "loading" | "done" | DownloadErrorKey;
+
 export function downloadErrorKey(err: unknown): DownloadErrorKey {
   if (err instanceof DownloadHttpError) {
     if (err.status === 404) return "download.not_found";

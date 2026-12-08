@@ -1156,4 +1156,5 @@ export const en = {
   "download.not_found": "file not found in Librus",
   "download.librus_failed": "Librus didn't send the file - try again in a moment",
   "download.loading": "downloading…",
+  "download.done": "downloaded",
 } as const;

@@ -1157,4 +1157,5 @@ export const pl: Record<keyof typeof en, string> = {
   "download.not_found": "nie ma tego pliku w Librusie",
   "download.librus_failed": "Librus nie oddał pliku - spróbuj za chwilę",
   "download.loading": "pobieranie…",
+  "download.done": "pobrano",
 };
