@@ -420,6 +420,7 @@ export const de: Record<keyof typeof en, string> = {
   "card.changes.chip_moved": "Verlegt",
   "editor.hide_past": "Letzte Änderungen ausblenden",
   "editor.catch_up_all": "Alle Fehlzeiten der letzten 3 Wochen",
+  "editor.write_to_tutor": "Schaltfläche „An Klassenlehrer/in schreiben“ anzeigen",
   "editor.show_overdue": "Hausaufgaben nach dem Abgabetermin anzeigen",
   "editor.keep_unread": "Beim Öffnen nicht in Librus als gelesen markieren",
   "mailbox.inbox": "Posteingang",

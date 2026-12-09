@@ -71,6 +71,7 @@ type EditorField =
         | "summary_only"
         | "hide_generate"
         | "all_absences"
+        | "write_to_tutor"
         | "hide_past"
         | "keep_unread"
         | "hide_changes"
@@ -281,7 +282,11 @@ export const EDITOR_FIELDS: Record<string, EditorField[]> = {
   "custom:librus-school-documents-card": [TITLE_FIELD, MAX_ITEMS_FIELD(20)],
   "custom:librus-library-card": [TITLE_FIELD],
   "custom:librus-cancelled-lessons-card": [TITLE_FIELD, MAX_ITEMS_FIELD(16)],
-  "custom:librus-justifications-card": [TITLE_FIELD, MAX_ITEMS_FIELD(10)],
+  "custom:librus-justifications-card": [
+    TITLE_FIELD,
+    MAX_ITEMS_FIELD(10),
+    { kind: "boolean", key: "write_to_tutor", label: "editor.write_to_tutor" },
+  ],
   "custom:librus-catch-up-card": [
     TITLE_FIELD,
     { kind: "boolean", key: "all_absences", label: "editor.catch_up_all" },

@@ -42,6 +42,9 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   show_overdue?: boolean;
   /** Catch up card: every absence of the last 3 weeks, not just the latest (integration 0.12.60+). */
   all_absences?: boolean;
+  /** Justifications card: show the "Write to the homeroom teacher" button
+   * (also needs the integration's "Allow sending messages (beta)" on). */
+  write_to_tutor?: boolean;
   /** Week timetable: show bell schedule times beneath lesson numbers. */
   show_hours?: boolean;
   /** Week timetable: `grid` (default) or `timeline`. Grades by subject (the

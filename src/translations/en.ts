@@ -419,6 +419,7 @@ export const en = {
   "card.changes.chip_moved": "Moved",
   "editor.hide_past": "Hide recent changes",
   "editor.catch_up_all": "Every absence of the last 3 weeks",
+  "editor.write_to_tutor": "Show the 'Write to the homeroom teacher' button",
   "editor.show_overdue": "Show homework past its due date",
   "editor.keep_unread": "Don't mark read in Librus when opened",
   "mailbox.inbox": "Inbox",

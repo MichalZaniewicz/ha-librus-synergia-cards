@@ -154,11 +154,12 @@ interface JustificationsView {
  * Absence justifications: the days still to excuse (nothing sent yet), then
  * the justifications sent, each with the school's decision.
  *
- * With "Allow sending messages (beta)" on in the integration, "Write to the
- * homeroom teacher" opens a short form: tick the days, give the reason, and
- * the card sends the homeroom teacher an ordinary Wiadomości message (the
- * same send_message service and second confirming click as the Messages
- * card) listing the days and lessons. It isn't a Librus e-Usprawiedliwienie
+ * Turn on "Show the 'Write to the homeroom teacher' button" in the card's
+ * options (and "Allow sending messages (beta)" in the integration) and that
+ * button opens a short form: tick the days, give the reason, and the card
+ * sends the homeroom teacher an ordinary Wiadomości message (the same
+ * send_message service and second confirming click as the Messages card)
+ * listing the days and lessons. It isn't a Librus e-Usprawiedliwienie
  * - those can only be sent from the Librus app with a Konto LIBRUS - so it's
  * for schools that accept a justification by message.
  */
@@ -218,7 +219,10 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
       marksByDay,
       written,
       homeroom: (cls?.attributes.homeroom_teacher as string | undefined) || undefined,
-      canWrite: messages?.attributes.sending_enabled === true && hasLibrusService(hass, "send_message"),
+      canWrite:
+        this._config?.write_to_tutor === true &&
+        messages?.attributes.sending_enabled === true &&
+        hasLibrusService(hass, "send_message"),
     };
   }
 

@@ -420,6 +420,7 @@ export const pl: Record<keyof typeof en, string> = {
   "card.changes.chip_moved": "Przeniesione",
   "editor.hide_past": "Ukryj ostatnie zmiany",
   "editor.catch_up_all": "Wszystkie nieobecności z 3 tygodni",
+  "editor.write_to_tutor": "Pokaż przycisk „Napisz do wychowawcy”",
   "editor.show_overdue": "Pokazuj zadania po terminie",
   "editor.keep_unread": "Nie oznaczaj w Librusie jako przeczytane po otwarciu",
   "mailbox.inbox": "Odebrane",

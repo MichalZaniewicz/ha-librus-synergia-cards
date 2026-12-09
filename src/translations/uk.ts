@@ -420,6 +420,7 @@ export const uk: Record<keyof typeof en, string> = {
   "card.changes.chip_moved": "Перенесені",
   "editor.hide_past": "Приховати нещодавні зміни",
   "editor.catch_up_all": "Усі пропуски за 3 тижні",
+  "editor.write_to_tutor": "Показувати кнопку «Написати класному керівнику»",
   "editor.show_overdue": "Показувати завдання з минулим терміном",
   "editor.keep_unread": "Не позначати прочитаним у Librus при відкритті",
   "mailbox.inbox": "Вхідні",
