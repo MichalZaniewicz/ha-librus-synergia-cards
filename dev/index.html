@@ -315,7 +315,11 @@
       // Latest absences and late arrivals (integration 0.12.42+), for Recent activity.
       recent: [
         { date: iso(today), lesson_no: 2, subject: "Matematyka", kind: "late", type: "Spóźnienie" },
+        { date: iso(new Date(today.getTime() - 1 * 86400000)), lesson_no: 1, subject: "Matematyka", kind: "unexcused", type: "Nieobecność" },
+        { date: iso(new Date(today.getTime() - 1 * 86400000)), lesson_no: 2, subject: "Fizyka", kind: "unexcused", type: "Nieobecność" },
+        { date: iso(new Date(today.getTime() - 1 * 86400000)), lesson_no: 3, subject: "Język polski", kind: "unexcused", type: "Nieobecność" },
         { date: iso(new Date(today.getTime() - 2 * 86400000)), lesson_no: 7, subject: "Muzyka", kind: "excused", type: "Nieobecność uspr." },
+        { date: iso(new Date(today.getTime() - 2 * 86400000)), lesson_no: 8, subject: "Wychowanie fizyczne", kind: "unexcused", type: "Nieobecność" },
         { date: iso(new Date(today.getTime() - 6 * 86400000)), lesson_no: 1, subject: "Język polski", kind: "unexcused", type: "Nieobecność" },
       ],
       // Includes a real excused absence ("Nieobecność uspr.") alongside a
@@ -509,6 +513,8 @@
       ],
       // Sent messages and the archive (newer integration). Made-up people.
       outbox_recent: [
+        // Sent from the Justifications card: the day in the topic is marked as written about (and read).
+        { id: "9100", mailbox: "outbox", sender: "", receiver: "Nowak Anna", topic: (() => { const d = new Date(today.getTime() - 2 * 86400000); return `Usprawiedliwienie nieobecności: ${d.getDate()}.${String(d.getMonth() + 1).padStart(2, "0")}`; })(), content: "Dzień dobry, proszę o usprawiedliwienie nieobecności w dniu:", date: iso(new Date(today.getTime() - 1 * 86400000)) + " 19:02:11", unread: false, has_attachment: false, read_by: ["Nowak Anna"], read_count: 1, receivers_count: 1 },
         { id: "9101", mailbox: "outbox", sender: "", receiver: "Nowak Anna", topic: "Pytanie o zebranie", content: "Dzień dobry, czy zebranie odbędzie się w sali 12?", date: iso(new Date(today.getTime() - 1 * 86400000)), unread: false, has_attachment: false, read_by: ["Anna Nowak"], read_count: 1, receivers_count: 1 },
         { id: "9102", mailbox: "outbox", sender: "", receiver: "Zielińska Maria", topic: "Nieobecność", content: "Zosia jutro będzie nieobecna z powodu wizyty u lekarza.", date: iso(new Date(today.getTime() - 5 * 86400000)), unread: false, has_attachment: false, read_by: [], read_count: 0, receivers_count: 1 },
       ],
@@ -1268,7 +1274,7 @@
         }
         if (msg.type === "call_service" && msg.domain === "librus_synergia" && msg.service === "send_message") {
           await new Promise((resolve) => setTimeout(resolve, 600));
-          const names = { "11": "Nowak Anna", "12": "Kowalski Jan", "13": "sekretariat", "14": "Wiśniewska Ewa" };
+          const names = { "11": "Nowak Anna", "12": "Kowalski Jan", "13": "sekretariat", "14": "Wiśniewska Ewa", tutor: "Nowak Anna" };
           const to = msg.service_data.reply_to ? ["Nowak Anna"] : [names[msg.service_data.recipient] ?? msg.service_data.recipient];
           return { response: { sent: true, message_id: 700001, to, topic: msg.service_data.topic ?? "Re: Zebranie z rodzicami" } };
         }
