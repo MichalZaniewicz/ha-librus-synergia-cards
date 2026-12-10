@@ -93,9 +93,11 @@ function dayLine(day: string, marks: AttendanceMark[]): string {
 export function justificationMessage(
   days: string[],
   marksByDay: Map<string, AttendanceMark[]>,
-  reason: string
+  reason: string,
+  signature = ""
 ): { topic: string; message: string } {
   const sorted = [...new Set(days)].sort();
+  const sig = signature.trim();
   return {
     topic: `${TOPIC}: ${sorted.map(dayMonth).join(", ")}`,
     message: [
@@ -106,7 +108,11 @@ export function justificationMessage(
       "",
       `Powód: ${reason.trim()}`,
       "",
-      "Z poważaniem",
+      // The signer's name goes on its own line under "Z poważaniem," when
+      // given, so the teacher sees who wrote it (the sender is the account,
+      // but a parent writing from a child's account wants to sign by name).
+      sig ? "Z poważaniem," : "Z poważaniem",
+      ...(sig ? [sig] : []),
     ].join("\n"),
   };
 }
@@ -156,8 +162,10 @@ interface JustificationsView {
  *
  * Turn on "Show the 'Write to the homeroom teacher' button" in the card's
  * options (and "Allow sending messages (beta)" in the integration) and that
- * button opens a short form: tick the days, give the reason, and the card
- * sends the homeroom teacher an ordinary Wiadomości message (the same
+ * button opens a short form: tick the days, give the reason and your name
+ * (the `signature` option seeds it; it's also remembered in this browser),
+ * and the card sends the homeroom teacher an ordinary Wiadomości message
+ * signed with that name (the same
  * send_message service and second confirming click as the Messages card)
  * listing the days and lessons. It isn't a Librus e-Usprawiedliwienie
  * - those can only be sent from the Librus app with a Konto LIBRUS - so it's
@@ -169,6 +177,7 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
   @state() private _writing = false;
   @state() private _days: string[] = [];
   @state() private _reason = "";
+  @state() private _signature = "";
   @state() private _confirm = false;
   @state() private _sending = false;
   @state() private _error?: string;
@@ -226,14 +235,36 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
     };
   }
 
-  private _toggleForm(view: JustificationsView): void {
+  private _toggleForm(view: JustificationsView, deviceId?: string): void {
     this._writing = !this._writing;
     const open = view.toExcuse.filter((d) => !view.written.has(d));
     this._days = open.length ? open : [...view.toExcuse];
     this._reason = "";
+    if (this._writing && deviceId) this._signature = this._loadSignature(deviceId);
     this._confirm = false;
     this._error = undefined;
     this._sentTo = undefined;
+  }
+
+  /** The signature to start the form with: the card's `signature` option, or
+   * else whatever was last typed into the form on this browser (per device). */
+  private _loadSignature(deviceId: string): string {
+    const fromConfig = this._config?.signature?.trim();
+    if (fromConfig) return fromConfig;
+    try {
+      return window.localStorage.getItem(`librus-justif-sig:${deviceId}`) ?? "";
+    } catch {
+      return "";
+    }
+  }
+
+  private _saveSignature(deviceId: string, value: string): void {
+    try {
+      if (value.trim()) window.localStorage.setItem(`librus-justif-sig:${deviceId}`, value.trim());
+      else window.localStorage.removeItem(`librus-justif-sig:${deviceId}`);
+    } catch {
+      /* private mode / storage disabled - the in-memory value still works for this message */
+    }
   }
 
   private _toggleDay(day: string): void {
@@ -251,11 +282,12 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
     this._error = undefined;
     const days = this._days.filter((d) => view.toExcuse.includes(d));
     try {
-      const { topic, message } = justificationMessage(days, view.marksByDay, this._reason);
+      const { topic, message } = justificationMessage(days, view.marksByDay, this._reason, this._signature);
       // "tutor" is the integration's word for the class's homeroom teacher.
       const sent = await sendMessage(this.hass, deviceId, { recipient: "tutor", topic, message });
       this._sentTo = (sent.to ?? []).join(", ") || view.homeroom || t(this.hass, "card.teachers.homeroom");
       this._justSent = [...new Set([...this._justSent, ...days])];
+      this._saveSignature(deviceId, this._signature);
       this._writing = false;
       this._reason = "";
     } catch (err) {
@@ -341,7 +373,7 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
                       class="pill-btn write ${this._writing ? "on" : ""}"
                       type="button"
                       aria-expanded=${this._writing ? "true" : "false"}
-                      @click=${() => this._toggleForm(view)}
+                      @click=${() => this._toggleForm(view, resolved.deviceId)}
                     >
                       <ha-icon icon="mdi:email-edit-outline"></ha-icon>${t(hass, "card.justifications.write")}
                     </button>`
@@ -371,7 +403,7 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
       : t(hass, "card.teachers.homeroom");
     const days = this._days.filter((d) => view.toExcuse.includes(d));
     const ready = days.length > 0 && this._reason.trim().length > 0;
-    const preview = justificationMessage(days, view.marksByDay, this._reason || "…");
+    const preview = justificationMessage(days, view.marksByDay, this._reason || "…", this._signature);
     return html`
       <div class="form">
         <div class="to-line">${t(hass, "card.teachers.to", { name })}</div>
@@ -403,6 +435,17 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
             this._confirm = false;
           }}
         ></textarea>
+        <input
+          class="sig-input"
+          type="text"
+          .value=${this._signature}
+          placeholder=${t(hass, "card.justifications.signature")}
+          aria-label=${t(hass, "card.justifications.signature")}
+          @input=${(ev: Event) => {
+            this._signature = (ev.target as HTMLInputElement).value;
+            this._confirm = false;
+          }}
+        />
         ${days.length
           ? html`<div class="preview" aria-label=${t(hass, "card.justifications.preview")}>
               <div class="preview-topic">${preview.topic}</div>
@@ -559,7 +602,8 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
       .day .was-written {
         color: var(--lc-good);
       }
-      textarea {
+      textarea,
+      .sig-input {
         font: inherit;
         font-size: 0.82rem;
         color: var(--primary-text-color);
@@ -569,9 +613,11 @@ export class LibrusJustificationsCard extends LibrusBaseCard {
         padding: 8px 10px;
         width: 100%;
         box-sizing: border-box;
+        line-height: 1.4;
+      }
+      textarea {
         min-height: 56px;
         resize: vertical;
-        line-height: 1.4;
       }
       .preview {
         border-left: 3px solid var(--divider-color);

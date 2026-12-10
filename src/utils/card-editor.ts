@@ -48,7 +48,7 @@ type EditorField =
   | { kind: "color" }
   | {
       kind: "text";
-      key: "title" | "exam_keywords" | "category_filter" | "icon" | "accent_color";
+      key: "title" | "exam_keywords" | "category_filter" | "icon" | "accent_color" | "signature";
       label: TranslationKey;
     }
   | {
@@ -286,6 +286,7 @@ export const EDITOR_FIELDS: Record<string, EditorField[]> = {
     TITLE_FIELD,
     MAX_ITEMS_FIELD(10),
     { kind: "boolean", key: "write_to_tutor", label: "editor.write_to_tutor" },
+    { kind: "text", key: "signature", label: "editor.signature" },
   ],
   "custom:librus-catch-up-card": [
     TITLE_FIELD,
@@ -938,7 +939,7 @@ export class LibrusCardEditor extends LitElement {
   }
 
   private _onText(
-    key: "title" | "exam_keywords" | "category_filter" | "icon" | "accent_color",
+    key: "title" | "exam_keywords" | "category_filter" | "icon" | "accent_color" | "signature",
     value: string
   ): void {
     this._patch({ [key]: value.trim() || undefined });
