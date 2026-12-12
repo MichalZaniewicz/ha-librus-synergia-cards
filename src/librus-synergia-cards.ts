@@ -35,6 +35,7 @@ import "./librus-attendance-weekday-card";
 import "./librus-attendance-subject-card";
 import "./librus-subject-attendance-card";
 import "./librus-report-card-card";
+import "./librus-grade-proposals-card";
 import "./librus-school-day-card";
 import "./librus-behaviour-notices-card";
 import "./librus-behaviour-notices-tile-card";
@@ -306,6 +307,12 @@ window.customCards.push(
     type: "librus-report-card-card",
     name: "Librus - Świadectwo (prognoza)",
     description: "Przewidywane oceny na świadectwo ze średnich: kafelki przedmiotów, średnia świadectwa, droga do paska i co jedna ocena może zmienić.",
+    preview: true,
+  },
+  {
+    type: "librus-grade-proposals-card",
+    name: "Librus - Propozycje ocen",
+    description: "Propozycje ocen semestralnych lub rocznych od nauczycieli obok prognozy ze średnich: niższe na pomarańczowo, wyższe na niebiesko, brakujące przerywaną linią.",
     preview: true,
   },
   {

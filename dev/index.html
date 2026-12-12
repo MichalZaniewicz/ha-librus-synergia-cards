@@ -962,6 +962,40 @@
       subjects: MOCK_FORECASTS,
     }, reportAverage.toFixed(2));
 
+    // Proposed grades (integration 0.12.63+): semester proposals for all but
+    // three subjects - one lower than the forecast, one higher, the rest the
+    // same. Teachers' names are made up.
+    const proposalRows = [];
+    const proposalWaiting = [];
+    MOCK_FORECASTS.forEach((f, i) => {
+      if (i >= MOCK_FORECASTS.length - 3) {
+        proposalWaiting.push(f.subject);
+        return;
+      }
+      const digit = i === 2 ? Math.max(1, f.predicted - 1) : i === 5 ? Math.min(6, f.predicted + 1) : f.predicted;
+      const comparison = digit < f.predicted ? "lower" : digit > f.predicted ? "higher" : "same";
+      proposalRows.push({
+        subject_id: f.subject_id, subject: f.subject, proposed: String(digit),
+        date: iso(new Date(today.getTime() - (i + 1) * 86400000)).slice(0, 10),
+        teacher: i % 2 ? "Anna Nowak" : "Jan Kowalski", given: null,
+        predicted: f.predicted, average: f.average, percentage: f.percentage ?? null, comparison,
+        to_next_grade: f.next_grade_at != null ? Math.round(Math.max(f.next_grade_at - f.average, 0) * 100) / 100 : null,
+      });
+    });
+    proposalRows.sort((a, b) => ["lower", "higher", "same"].indexOf(a.comparison) - ["lower", "higher", "same"].indexOf(b.comparison));
+    const proposalAverage = Math.round((proposalRows.reduce((s, p) => s + Number(p.proposed), 0) / proposalRows.length) * 100) / 100;
+    addEntity("sensor.proposed_grades", "proposed_grades", {
+      kind: "semester",
+      subjects: proposalRows,
+      without_proposal: proposalWaiting.sort((a, b) => a.localeCompare(b)),
+      lower_than_forecast: proposalRows.filter((p) => p.comparison === "lower").map((p) => p.subject),
+      higher_than_forecast: proposalRows.filter((p) => p.comparison === "higher").map((p) => p.subject),
+      close_to_next_grade: proposalRows.filter((p) => p.comparison === "same" && p.to_next_grade != null && p.to_next_grade <= 0.1).map((p) => p.subject),
+      average: proposalAverage,
+      honours_average: proposalAverage >= 4.75,
+      latest_date: proposalRows.map((p) => p.date).sort().pop(),
+    }, String(proposalRows.length));
+
     // Calendars - state attributes mirror what a real HA CalendarEntity exposes.
     // 612 min out on purpose - matches a real "za 612 min" screenshot that
     // prompted formatCountdown()'s hours/days granularity (2026-09-06).
@@ -1435,7 +1469,7 @@
       "librus-grades-radar-card", "librus-grade-category-distribution-card",
       "librus-grades-by-month-card", "librus-subject-trends-card", "librus-grade-weight-card", "librus-exam-weeks-card",
       "librus-latest-grade-card", "librus-behaviour-grade-card", "librus-descriptive-grades-card",
-      "librus-subject-spotlight-card", "librus-report-card-card",
+      "librus-subject-spotlight-card", "librus-report-card-card", "librus-grade-proposals-card",
       "librus-attendance-card", "librus-attendance-tile-card", "librus-attendance-heatmap-card",
       "librus-attendance-weekday-card", "librus-attendance-subject-card", "librus-subject-attendance-card", "librus-school-day-card",
       "librus-behaviour-notices-card", "librus-behaviour-notices-tile-card",

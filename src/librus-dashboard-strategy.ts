@@ -179,7 +179,7 @@ const CHILD_SECTIONS: [string, string[]][] = [
   ["todo", ["exam-countdown", "justifications", "messages", "homework-checklist"]],
   ["week", ["ai-summary"]],
   ["news", ["recent-activity"]],
-  ["grades", ["report-card", "semester", "grade-log"]],
+  ["grades", ["report-card", "grade-proposals", "semester", "grade-log"]],
   ["attendance", ["attendance", "subject-attendance"]],
   ["timetable", ["week-timetable", "substitutions", "month-calendar"]],
   ["school", ["announcements", "lucky-number"]],
@@ -281,7 +281,13 @@ export class LibrusDashboardStrategy extends HTMLElement {
           ([key]) => key !== "week" || mapByTranslationKey(hass, id).weekly_summary
         ).map(([key, cards]) => ({
           type: "grid",
-          cards: [heading(lang, key), ...cards.map((name) => card(name, deviceId))],
+          cards: [
+            heading(lang, key),
+            // Grade proposals only with an integration that has the sensor (0.12.63+).
+            ...cards
+              .filter((name) => name !== "grade-proposals" || mapByTranslationKey(hass, id).proposed_grades)
+              .map((name) => card(name, deviceId)),
+          ],
         })),
       });
     }

@@ -333,6 +333,7 @@ export const EDITOR_FIELDS: Record<string, EditorField[]> = {
     TITLE_FIELD,
     { kind: "number", key: "honours", label: "editor.honours", min: 3, max: 6, float: true },
   ],
+  "custom:librus-grade-proposals-card": [TITLE_FIELD],
   "custom:librus-attendance-card": [TITLE_FIELD, GOOD_ABOVE_FIELD, BAD_BELOW_FIELD],
   "custom:librus-attendance-heatmap-card": [
     TITLE_FIELD,
