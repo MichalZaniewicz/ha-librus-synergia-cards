@@ -283,7 +283,7 @@ export class LibrusDashboardStrategy extends HTMLElement {
           type: "grid",
           cards: [
             heading(lang, key),
-            // Grade proposals only with an integration that has the sensor (0.12.63+).
+            // Grade proposals only with an integration that has the sensor (0.12.64+).
             ...cards
               .filter((name) => name !== "grade-proposals" || mapByTranslationKey(hass, id).proposed_grades)
               .map((name) => card(name, deviceId)),

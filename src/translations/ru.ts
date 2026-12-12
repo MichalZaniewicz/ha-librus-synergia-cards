@@ -281,7 +281,7 @@ export const ru: Record<keyof typeof en, string> = {
   "card.grade_proposals.footer": "Прогноз по средним. Оценку ставит учитель.",
   "card.grade_proposals.empty": "Предложенных оценок пока нет",
   "card.grade_proposals.empty_hint": "Учителя обычно выставляют их за несколько недель до конца семестра.",
-  "card.grade_proposals.needs_backend": "Требуется ha-librus-synergia 0.12.63 или новее (сенсор «Предложенные оценки»)",
+  "card.grade_proposals.needs_backend": "Требуется ha-librus-synergia 0.12.64 или новее (сенсор «Предложенные оценки»)",
   "card.subject_attendance.left": "ещё {n}",
   "card.subject_attendance.left_over": "больше половины",
   "card.subject_attendance.left_tooltip": "В этом семестре можно пропустить ещё: {n} (ориентировочно)",

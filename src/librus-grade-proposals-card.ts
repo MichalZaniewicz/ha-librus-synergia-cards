@@ -9,7 +9,7 @@ import { UNAVAILABLE } from "./utils/entities";
 import { t } from "./utils/localize";
 import { formatDate, formatNumber } from "./utils/format";
 
-/** One entry of the Proposed grades sensor's `subjects` (integration 0.12.63+). */
+/** One entry of the Proposed grades sensor's `subjects` (integration 0.12.64+). */
 interface ProposalRow {
   subject_id?: number;
   subject: string;

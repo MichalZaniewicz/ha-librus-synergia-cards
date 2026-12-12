@@ -280,7 +280,7 @@ export const en = {
   "card.grade_proposals.footer": "Forecast from the averages. The teacher gives the final grade.",
   "card.grade_proposals.empty": "No grade proposals yet",
   "card.grade_proposals.empty_hint": "Teachers usually give them a few weeks before the end of the semester.",
-  "card.grade_proposals.needs_backend": "Needs ha-librus-synergia 0.12.63 or newer (Proposed grades sensor)",
+  "card.grade_proposals.needs_backend": "Needs ha-librus-synergia 0.12.64 or newer (Proposed grades sensor)",
   "card.subject_attendance.left": "{n} left",
   "card.subject_attendance.left_over": "over half",
   "card.subject_attendance.left_tooltip": "Can still miss {n} this semester (estimate)",

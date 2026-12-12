@@ -281,7 +281,7 @@ export const uk: Record<keyof typeof en, string> = {
   "card.grade_proposals.footer": "Прогноз за середніми. Оцінку виставляє вчитель.",
   "card.grade_proposals.empty": "Запропонованих оцінок ще немає",
   "card.grade_proposals.empty_hint": "Вчителі зазвичай виставляють їх за кілька тижнів до кінця семестру.",
-  "card.grade_proposals.needs_backend": "Потрібна ha-librus-synergia 0.12.63 або новіша (сенсор Запропоновані оцінки)",
+  "card.grade_proposals.needs_backend": "Потрібна ha-librus-synergia 0.12.64 або новіша (сенсор Запропоновані оцінки)",
   "card.subject_attendance.left": "ще {n}",
   "card.subject_attendance.left_over": "понад половину",
   "card.subject_attendance.left_tooltip": "Цього семестру можна пропустити ще: {n} (орієнтовно)",

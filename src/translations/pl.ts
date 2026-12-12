@@ -281,7 +281,7 @@ export const pl: Record<keyof typeof en, string> = {
   "card.grade_proposals.footer": "Prognoza ze średnich. Ocenę wystawia nauczyciel.",
   "card.grade_proposals.empty": "Nie ma jeszcze propozycji ocen",
   "card.grade_proposals.empty_hint": "Nauczyciele zwykle wystawiają je kilka tygodni przed końcem semestru.",
-  "card.grade_proposals.needs_backend": "Wymaga ha-librus-synergia 0.12.63 lub nowszej (sensor Propozycje ocen)",
+  "card.grade_proposals.needs_backend": "Wymaga ha-librus-synergia 0.12.64 lub nowszej (sensor Propozycje ocen)",
   "card.subject_attendance.left": "zostało {n}",
   "card.subject_attendance.left_over": "ponad połowa",
   "card.subject_attendance.left_tooltip": "Można jeszcze opuścić: {n} w tym semestrze (szacunek)",

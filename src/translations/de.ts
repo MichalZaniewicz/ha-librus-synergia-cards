@@ -281,7 +281,7 @@ export const de: Record<keyof typeof en, string> = {
   "card.grade_proposals.footer": "Prognose aus den Durchschnitten. Die Note gibt die Lehrkraft.",
   "card.grade_proposals.empty": "Noch keine Notenvorschläge",
   "card.grade_proposals.empty_hint": "Lehrkräfte geben sie meist einige Wochen vor Halbjahresende.",
-  "card.grade_proposals.needs_backend": "Benötigt ha-librus-synergia 0.12.63 oder neuer (Sensor Vorgeschlagene Noten)",
+  "card.grade_proposals.needs_backend": "Benötigt ha-librus-synergia 0.12.64 oder neuer (Sensor Vorgeschlagene Noten)",
   "card.subject_attendance.left": "{n} übrig",
   "card.subject_attendance.left_over": "über die Hälfte",
   "card.subject_attendance.left_tooltip": "Darf in diesem Halbjahr noch {n}-mal fehlen (Schätzung)",

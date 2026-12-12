@@ -281,7 +281,7 @@ export const pt: Record<keyof typeof en, string> = {
   "card.grade_proposals.footer": "Previsão a partir das médias. A nota é dada pelo professor.",
   "card.grade_proposals.empty": "Ainda não há notas propostas",
   "card.grade_proposals.empty_hint": "Os professores costumam dá-las algumas semanas antes do fim do semestre.",
-  "card.grade_proposals.needs_backend": "Requer ha-librus-synergia 0.12.63 ou mais recente (sensor Notas propostas)",
+  "card.grade_proposals.needs_backend": "Requer ha-librus-synergia 0.12.64 ou mais recente (sensor Notas propostas)",
   "card.subject_attendance.left": "restam: {n}",
   "card.subject_attendance.left_over": "mais de metade",
   "card.subject_attendance.left_tooltip": "Aulas a que ainda pode faltar este semestre: {n} (estimativa)",
