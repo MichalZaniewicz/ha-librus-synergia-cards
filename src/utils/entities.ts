@@ -11,7 +11,7 @@ export const LIBRUS_PLATFORM = "librus_synergia";
  */
 export const UNAVAILABLE = new Set(["unknown", "unavailable", ""]);
 
-/** The Current lesson sensor's state between lessons (integration 0.12.65+;
+/** The Current lesson sensor's state between lessons (integration 0.12.66+;
  *  older versions left it `unknown`). */
 export const NO_LESSON = "none";
 

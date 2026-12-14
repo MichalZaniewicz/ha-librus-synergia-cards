@@ -281,7 +281,7 @@ export class LibrusDashboardStrategy extends HTMLElement {
         type: "sections",
         max_columns: 3,
         // View badges hide themselves when there's nothing to say; the
-        // status badge only with an integration that has the sensor (0.12.65+).
+        // status badge only with an integration that has the sensor (0.12.66+).
         badges: CHILD_BADGES.filter(
           (name) => name !== "status" || mapByTranslationKey(hass, id).child_status
         ).map((name) => ({ type: `custom:librus-${name}-badge`, ...(deviceId ? { device_id: deviceId } : {}) })),

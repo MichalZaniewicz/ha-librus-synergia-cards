@@ -179,7 +179,7 @@ Besides the cards, the bundle adds **badges** for the top of a dashboard view an
 
 | Badge | Shows |
 |---|---|
-| `custom:librus-status-badge` | The Child status sensor: All good / Attention / Problem with the number of reasons (integration 0.12.65+). Option `hide_ok` |
+| `custom:librus-status-badge` | The Child status sensor: All good / Attention / Problem with the number of reasons (integration 0.12.66+). Option `hide_ok` |
 | `custom:librus-now-badge` | The lesson going on and minutes left, the next lesson during a break, or when lessons start today |
 | `custom:librus-exam-badge` | A test or quiz within 24 hours: subject and time |
 | `custom:librus-lucky-number-badge` | Today's lucky number, green when it is the student's own. Option `only_yours` |
