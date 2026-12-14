@@ -4,6 +4,7 @@ import type { LovelaceCardEditor } from "custom-card-helpers";
 import type { LibrusCardConfig, LibrusHass } from "./utils/types";
 import { librusCardEditor } from "./utils/card-editor";
 import {
+  LIBRUS_PLATFORM,
   LibrusConfigError,
   UNAVAILABLE,
   deviceName,
@@ -501,6 +502,61 @@ interface CustomBadgeEntry {
   name: string;
   description: string;
   preview?: boolean;
+  getEntitySuggestion?: (hass: LibrusHass, entityId: string) => BadgeSuggestion[] | null;
+}
+
+interface BadgeSuggestion {
+  label?: string;
+  config: LibrusBadgeConfig;
+}
+
+/** Which badge fits which Librus entity, by the entity's translation key. In
+ * the "Add badge" dialog Home Assistant asks for an entity first and then
+ * lists suggestions for it; picking e.g. the Next lesson sensor then offers
+ * the Now badge instead of only a plain entity badge. */
+const BADGE_FOR_KEY: Record<string, string> = {
+  child_status: "status",
+  current_lesson: "now",
+  next_lesson: "now",
+  in_school: "now",
+  school_day_today: "now",
+  school_start: "now",
+  school_end: "now",
+  school_day_end: "now",
+  timetable: "now",
+  exam_soon: "exam",
+  next_exam: "exam",
+  agenda: "exam",
+  lucky_number: "lucky-number",
+  unexcused_absences: "justify",
+  justifications: "justify",
+  attendance: "justify",
+  absences: "justify",
+  unread_messages: "messages",
+  free_days: "free-day",
+  school_day_tomorrow: "free-day",
+};
+
+const BADGE_LABEL: Record<string, TranslationKey> = {
+  status: "vbadge.status.label",
+  now: "vbadge.now.label",
+  exam: "vbadge.exam.label",
+  "lucky-number": "vbadge.lucky.label",
+  justify: "vbadge.justify.label",
+  messages: "vbadge.messages.label",
+  "free-day": "vbadge.free.label",
+};
+
+function suggestBadge(name: string) {
+  return (hass: LibrusHass, entityId: string): BadgeSuggestion[] | null => {
+    const entry = hass.entities?.[entityId];
+    if (!entry || entry.platform !== LIBRUS_PLATFORM || !entry.translation_key) return null;
+    // Each badge is offered only with the entities it shows.
+    if (BADGE_FOR_KEY[entry.translation_key] !== name) return null;
+    const config: LibrusBadgeConfig = { type: `custom:librus-${name}-badge` };
+    if (entry.device_id && findLibrusDeviceIds(hass).length > 1) config.device_id = entry.device_id;
+    return [{ label: `Librus: ${t(hass, BADGE_LABEL[name])}`, config }];
+  };
 }
 
 declare global {
@@ -513,42 +569,49 @@ window.customBadges = window.customBadges || [];
 window.customBadges.push(
   {
     type: "librus-status-badge",
+    getEntitySuggestion: suggestBadge("status"),
     name: "Librus: Child status",
     description: "OK, Attention or Problem, with how many things need a parent.",
     preview: true,
   },
   {
     type: "librus-now-badge",
+    getEntitySuggestion: suggestBadge("now"),
     name: "Librus: Now",
     description: "The lesson going on and minutes to the bell; in a break the next lesson; before school when lessons start.",
     preview: true,
   },
   {
     type: "librus-exam-badge",
+    getEntitySuggestion: suggestBadge("exam"),
     name: "Librus: Test soon",
     description: "A test or quiz within 24 hours. Hidden otherwise.",
     preview: true,
   },
   {
     type: "librus-lucky-number-badge",
+    getEntitySuggestion: suggestBadge("lucky-number"),
     name: "Librus: Lucky number",
     description: "Today's lucky number, in green when it's the student's own.",
     preview: true,
   },
   {
     type: "librus-justify-badge",
+    getEntitySuggestion: suggestBadge("justify"),
     name: "Librus: Absences to excuse",
     description: "Days with an absence still to excuse. Hidden otherwise.",
     preview: true,
   },
   {
     type: "librus-messages-badge",
+    getEntitySuggestion: suggestBadge("messages"),
     name: "Librus: New messages",
     description: "Unread Wiadomości messages. Hidden otherwise.",
     preview: true,
   },
   {
     type: "librus-free-day-badge",
+    getEntitySuggestion: suggestBadge("free-day"),
     name: "Librus: Day off tomorrow",
     description: "Tomorrow is a school day off (not a weekend), with its name.",
     preview: true,
