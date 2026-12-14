@@ -69,6 +69,11 @@ abstract class LibrusBadgeBase extends LitElement {
   /** hui-badge keeps a hidden badge in the page, so it can show itself again. */
   public connectedWhileHidden = true;
 
+  /** What the badge is, for the dashboard editor: while editing, Home
+   * Assistant shows a hidden badge too, so it is drawn greyed with this
+   * icon and name and "nothing now" instead of a value. */
+  protected abstract readonly placeholder: { icon: string; label: TranslationKey };
+
   /** Badges that count down re-render every minute. */
   protected readonly clock: boolean = false;
   private _timer?: number;
@@ -133,15 +138,21 @@ abstract class LibrusBadgeBase extends LitElement {
     const view = this._compute();
     this._setShown(!!view || this.preview);
     if (!view) {
-      return this.preview ? this._pill({ icon: "mdi:school-outline", label: "Librus", content: t(hass, "vbadge.nothing"), color: COLOR.neutral }) : nothing;
+      if (!this.preview) return nothing;
+      return this._pill({
+        icon: this.placeholder.icon,
+        label: t(hass, this.placeholder.label),
+        content: t(hass, "vbadge.nothing"),
+        color: COLOR.neutral,
+      }, true);
     }
     return this._pill(view);
   }
 
-  private _pill(view: BadgeView): TemplateResult {
+  private _pill(view: BadgeView, idle = false): TemplateResult {
     return html`
       <div
-        class="badge"
+        class="badge ${idle ? "idle" : ""}"
         role=${view.entity ? "button" : "status"}
         tabindex=${view.entity ? "0" : "-1"}
         style="--badge-color: ${view.color}"
@@ -189,6 +200,9 @@ abstract class LibrusBadgeBase extends LitElement {
     }
     :host([hidden]) {
       display: none;
+    }
+    .badge.idle {
+      opacity: 0.5;
     }
     .badge {
       display: flex;
@@ -246,6 +260,8 @@ abstract class LibrusBadgeBase extends LitElement {
 
 @customElement("librus-status-badge")
 export class LibrusStatusBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:shield-check-outline", label: "vbadge.status.label" as const };
+
   public static getStubConfig(): LibrusBadgeConfig {
     return { type: "custom:librus-status-badge" };
   }
@@ -270,6 +286,8 @@ export class LibrusStatusBadge extends LibrusBadgeBase {
 
 @customElement("librus-now-badge")
 export class LibrusNowBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:school-outline", label: "vbadge.now.label" as const };
+
   protected readonly clock = true;
 
   public static getStubConfig(): LibrusBadgeConfig {
@@ -317,6 +335,8 @@ export class LibrusNowBadge extends LibrusBadgeBase {
 
 @customElement("librus-exam-badge")
 export class LibrusExamBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:calendar-alert-outline", label: "vbadge.exam.label" as const };
+
   protected readonly clock = true;
 
   public static getStubConfig(): LibrusBadgeConfig {
@@ -343,6 +363,8 @@ export class LibrusExamBadge extends LibrusBadgeBase {
 
 @customElement("librus-lucky-number-badge")
 export class LibrusLuckyNumberBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:clover", label: "vbadge.lucky.label" as const };
+
   public static getStubConfig(): LibrusBadgeConfig {
     return { type: "custom:librus-lucky-number-badge" };
   }
@@ -367,6 +389,8 @@ export class LibrusLuckyNumberBadge extends LibrusBadgeBase {
 
 @customElement("librus-justify-badge")
 export class LibrusJustifyBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:file-document-alert-outline", label: "vbadge.justify.label" as const };
+
   public static getStubConfig(): LibrusBadgeConfig {
     return { type: "custom:librus-justify-badge" };
   }
@@ -388,6 +412,8 @@ export class LibrusJustifyBadge extends LibrusBadgeBase {
 
 @customElement("librus-messages-badge")
 export class LibrusMessagesBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:email-outline", label: "vbadge.messages.label" as const };
+
   public static getStubConfig(): LibrusBadgeConfig {
     return { type: "custom:librus-messages-badge" };
   }
@@ -410,6 +436,8 @@ export class LibrusMessagesBadge extends LibrusBadgeBase {
 
 @customElement("librus-free-day-badge")
 export class LibrusFreeDayBadge extends LibrusBadgeBase {
+  protected readonly placeholder = { icon: "mdi:palm-tree", label: "vbadge.free.label" as const };
+
   /** Tomorrow's date -> the name of its day off ("" = none). */
   @state() private _names: Record<string, string> = {};
   private _loading = new Set<string>();
