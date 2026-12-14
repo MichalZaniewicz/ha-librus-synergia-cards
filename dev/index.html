@@ -568,6 +568,19 @@
       first_lesson_start: bellSlots[0].start.toISOString(),
       last_lesson_end: bellSlots[bellSlots.length - 1].end.toISOString(),
     }, "on");
+    // View badges / tile features (integration 0.12.65+, made up).
+    addEntity("binary_sensor.in_school", "in_school", {}, "on");
+    addEntity("binary_sensor.exam_soon", "exam_soon", {
+      exams: [{ start: new Date(today.getTime() + 20 * 3600000).toISOString(), subject: "Matematyka", kind: "test" }],
+      tests: 1, quizzes: 0,
+    }, "on");
+    addEntity("sensor.child_status", "child_status", {
+      problems: 0, attentions: 2, rules: [],
+      reasons: [
+        { rule: "exam_soon", level: "attention", subject: "Matematyka", kind: "test", text: "Sprawdzian z matematyki jutro" },
+        { rule: "unread_message", level: "attention", count: 1, text: "Nieprzeczytana wiadomość od 2 dni" },
+      ],
+    }, "attention");
     // Tests this week and the next one (integration 0.12.24+, made up).
     const weekOf = (offset) => {
       const monday = new Date(today);

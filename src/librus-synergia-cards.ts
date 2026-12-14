@@ -77,6 +77,8 @@ import "./librus-hero-stats-card";
 import "./librus-hero-history-card";
 import "./librus-last-update-tile-card";
 import "./librus-ai-summary-card";
+import "./librus-view-badges";
+import "./librus-tile-features";
 
 interface CustomCardEntry {
   type: string;

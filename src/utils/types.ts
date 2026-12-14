@@ -45,6 +45,9 @@ export interface LibrusCardConfig extends LovelaceCardConfig {
   /** Justifications card: show the "Write to the homeroom teacher" button
    * (also needs the integration's "Allow sending messages (beta)" on). */
   write_to_tutor?: boolean;
+  /** View badges: status badge hidden while OK; lucky badge only for the student's number. */
+  hide_ok?: boolean;
+  only_yours?: boolean;
   /** Justifications card: the name signed under "Z poważaniem," in the
    * message to the homeroom teacher. Seeds the form's signature field; the
    * field (remembered per browser) can override it for one message. */

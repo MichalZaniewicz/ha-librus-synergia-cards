@@ -171,6 +171,46 @@ strategy:
 
 Rather pick a layout yourself? The wiki has [**example dashboards**](https://github.com/MichalZaniewicz/ha-librus-synergia/wiki/Example-dashboards) to copy, from a minimal one for the phone to a full one for a wall tablet, each with a screenshot and its YAML.
 
+## Badges and tile features
+
+Besides the cards, the bundle adds **badges** for the top of a dashboard view and **features** for Home Assistant's own Tile card. Both show up in the editor's pickers (named "Librus: …") once the cards are installed.
+
+**Badges** (Edit dashboard → Badges → Add badge). Each one hides itself when there is nothing to say, so a row of them stays short:
+
+| Badge | Shows |
+|---|---|
+| `custom:librus-status-badge` | The Child status sensor: All good / Attention / Problem with the number of reasons (integration 0.12.65+). Option `hide_ok` |
+| `custom:librus-now-badge` | The lesson going on and minutes left, the next lesson during a break, or when lessons start today |
+| `custom:librus-exam-badge` | A test or quiz within 24 hours: subject and time |
+| `custom:librus-lucky-number-badge` | Today's lucky number, green when it is the student's own. Option `only_yours` |
+| `custom:librus-justify-badge` | How many days still wait for an excuse |
+| `custom:librus-messages-badge` | Unread messages |
+| `custom:librus-free-day-badge` | Tomorrow is a day off, with its name |
+
+**Tile features** (Tile card → Features → Add feature). Pick the Librus entity on the Tile card first; each feature is offered only on the entity it fits:
+
+| Feature | On the tile of | Shows |
+|---|---|---|
+| `custom:librus-lesson-progress-feature` | Current lesson, Next lesson, At school | A bar for the lesson, room and minutes left (or the next lesson between lessons) |
+| `custom:librus-day-plan-feature` | Next or Current lesson, At school, School day today, School start or end, the Timetable calendar | Today's (or the next school day's) lessons by number; past ones faded, cancelled ones crossed out |
+| `custom:librus-recent-grades-feature` | Overall average / a subject average | The latest six grades in grade colours |
+| `custom:librus-status-reasons-feature` | Child status | The reasons as chips |
+| `custom:librus-attendance-bar-feature` | Attendance | Present / late / excused / unexcused as one bar |
+| `custom:librus-exam-countdown-feature` | Next exam | Today / Tomorrow / in N days and the subject |
+
+With more than one child, pick the student in the badge's editor (`device_id`, like the cards); a tile feature follows the entity on its tile. The ready-made dashboard puts all the badges at the top of every child's tab.
+
+```yaml
+badges:
+  - type: custom:librus-status-badge
+  - type: custom:librus-now-badge
+cards:
+  - type: tile
+    entity: sensor.zosia_current_lesson
+    features:
+      - type: custom:librus-lesson-progress-feature
+```
+
 ## Installation
 
 1. HACS → ⋮ → **Custom repositories** → add this repo as category **Dashboard** (or use the

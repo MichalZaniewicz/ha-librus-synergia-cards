@@ -211,6 +211,9 @@ function card(name: string, deviceId: string | undefined): CardConfig {
   };
 }
 
+/** Badges at the top of every child's tab (librus-view-badges.ts). */
+const CHILD_BADGES = ["status", "now", "exam", "lucky-number", "justify", "messages", "free-day"];
+
 export class LibrusDashboardStrategy extends HTMLElement {
   static async generate(config: LibrusStrategyConfig, hass: LibrusHass): Promise<Record<string, unknown>> {
     const lang = languageOf(hass);
@@ -277,6 +280,11 @@ export class LibrusDashboardStrategy extends HTMLElement {
         icon: "mdi:school-outline",
         type: "sections",
         max_columns: 3,
+        // View badges hide themselves when there's nothing to say; the
+        // status badge only with an integration that has the sensor (0.12.65+).
+        badges: CHILD_BADGES.filter(
+          (name) => name !== "status" || mapByTranslationKey(hass, id).child_status
+        ).map((name) => ({ type: `custom:librus-${name}-badge`, ...(deviceId ? { device_id: deviceId } : {}) })),
         sections: CHILD_SECTIONS.filter(
           ([key]) => key !== "week" || mapByTranslationKey(hass, id).weekly_summary
         ).map(([key, cards]) => ({

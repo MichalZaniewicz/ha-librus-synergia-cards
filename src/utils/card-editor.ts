@@ -72,6 +72,8 @@ type EditorField =
         | "hide_generate"
         | "all_absences"
         | "write_to_tutor"
+        | "hide_ok"
+        | "only_yours"
         | "hide_past"
         | "keep_unread"
         | "hide_changes"
@@ -273,6 +275,8 @@ const MAX_ITEMS_FIELD = (max: number): EditorField => ({
 
 /** type (with the `custom:` prefix, as it appears in a card config) -> fields. */
 export const EDITOR_FIELDS: Record<string, EditorField[]> = {
+  "custom:librus-status-badge": [{ kind: "boolean", key: "hide_ok", label: "editor.hide_ok" }],
+  "custom:librus-lucky-number-badge": [{ kind: "boolean", key: "only_yours", label: "editor.only_yours" }],
   "custom:librus-lesson-topics-card": [TITLE_FIELD],
   "custom:librus-school-trips-card": [TITLE_FIELD, MAX_ITEMS_FIELD(10)],
   "custom:librus-exam-prep-card": [
@@ -575,9 +579,15 @@ export class LibrusCardEditor extends LitElement {
 
   /** True when the card has a title line but no title field of its own - the
    * title field is then shown first, before the card's own fields. */
+  /** View badges (librus-view-badges.ts) have no header and don't honour the
+   * shared appearance options - only the student picker and their own fields. */
+  private get _isBadge(): boolean {
+    return (this._config?.type ?? "").endsWith("-badge");
+  }
+
   private get _addsTitle(): boolean {
     const type = this._config?.type ?? "";
-    return !NO_TITLE_CARDS.has(type) && !this._fields.some((f) => "key" in f && f.key === "title");
+    return !this._isBadge && !NO_TITLE_CARDS.has(type) && !this._fields.some((f) => "key" in f && f.key === "title");
   }
 
   /** COMMON_FIELDS (minus the header ones for tiles, which have no header) and the
@@ -666,8 +676,12 @@ export class LibrusCardEditor extends LitElement {
           : nothing}
         ${this._addsTitle ? this._renderField(TITLE_FIELD) : nothing}
         ${fields.map((field) => this._renderField(field))}
-        <div class="section">${t(hass, "editor.appearance")}</div>
-        ${this._commonFields.map((field) => this._renderField(field))}
+        ${this._isBadge
+          ? nothing
+          : html`
+              <div class="section">${t(hass, "editor.appearance")}</div>
+              ${this._commonFields.map((field) => this._renderField(field))}
+            `}
       </div>
     `;
   }
