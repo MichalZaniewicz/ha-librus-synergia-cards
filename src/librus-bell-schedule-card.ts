@@ -7,7 +7,7 @@ import { subjectColorer } from "./utils/subject-colors";
 import { subjectDot } from "./utils/render-helpers";
 import { librusTokens, librusSharedStyles } from "./utils/style-tokens";
 import { fetchCalendarEvents, hm, isoDate, lessonInfo, type LessonInfo, type LibrusCalendarEvent } from "./utils/calendar";
-import { UNAVAILABLE } from "./utils/entities";
+import { UNAVAILABLE, currentSubject } from "./utils/entities";
 import { lessonTag } from "./utils/render-helpers";
 import { lessonMinutes } from "./utils/format";
 import { t, formatCountdown } from "./utils/localize";
@@ -155,13 +155,12 @@ export class LibrusBellScheduleCard extends LibrusBaseCard {
 
     const currentSensor = map.current_lesson ? hass.states[map.current_lesson] : undefined;
     const nextSensor = map.next_lesson ? hass.states[map.next_lesson] : undefined;
-    const currentSubject =
-      currentSensor && !UNAVAILABLE.has(currentSensor.state) ? currentSensor.state : undefined;
+    const nowSubject = currentSubject(currentSensor);
     const nextSubject = nextSensor && !UNAVAILABLE.has(nextSensor.state) ? nextSensor.state : undefined;
 
     let subtitle: string;
-    if (currentSubject) {
-      subtitle = `${currentSubject} · ${t(hass, "label.now")}`;
+    if (nowSubject) {
+      subtitle = `${nowSubject} · ${t(hass, "label.now")}`;
     } else if (nextSubject) {
       const mins = lessonMinutes(nextSensor?.attributes, "start");
       subtitle = mins === null ? nextSubject : `${nextSubject} · ${formatCountdown(hass, mins)}`;

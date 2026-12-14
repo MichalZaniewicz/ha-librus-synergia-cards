@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type CSSResultGroup, type PropertyValues, type TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import type { LibrusHass } from "./utils/types";
-import { LIBRUS_PLATFORM, UNAVAILABLE, mapAllByTranslationKey, mapByTranslationKey } from "./utils/entities";
+import { LIBRUS_PLATFORM, UNAVAILABLE, currentSubject, mapAllByTranslationKey, mapByTranslationKey } from "./utils/entities";
 import { t, tCount } from "./utils/localize";
 import { fetchCalendarEvents, isoDate, lessonInfo, wallTime, type LibrusCalendarEvent } from "./utils/calendar";
 import { abbreviate } from "./utils/subjects";
@@ -175,7 +175,7 @@ export class LibrusLessonProgressFeature extends LibrusFeatureBase {
     const map = this.map();
     const now = new Date();
     const current = this.state(map.current_lesson);
-    if (current && !UNAVAILABLE.has(current.state)) {
+    if (current && currentSubject(current)) {
       const start = new Date(current.attributes.start as string).getTime();
       const end = new Date(current.attributes.end as string).getTime();
       if (end > start) {
@@ -240,8 +240,7 @@ export class LibrusDayPlanFeature extends LibrusFeatureBase {
   private _day(map: Record<string, string>): string {
     const next = this.state(map.next_lesson)?.attributes.start as string | undefined;
     const today = isoDate(new Date());
-    const current = this.state(map.current_lesson);
-    if (current && !UNAVAILABLE.has(current.state)) return today;
+    if (currentSubject(this.state(map.current_lesson))) return today;
     return next ? next.slice(0, 10) : today;
   }
 

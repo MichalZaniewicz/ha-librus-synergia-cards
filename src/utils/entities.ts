@@ -11,6 +11,16 @@ export const LIBRUS_PLATFORM = "librus_synergia";
  */
 export const UNAVAILABLE = new Set(["unknown", "unavailable", ""]);
 
+/** The Current lesson sensor's state between lessons (integration 0.12.65+;
+ *  older versions left it `unknown`). */
+export const NO_LESSON = "none";
+
+/** Subject of the lesson happening now, or undefined between lessons. */
+export function currentSubject(state: { state: string } | undefined): string | undefined {
+  if (!state || UNAVAILABLE.has(state.state) || state.state === NO_LESSON) return undefined;
+  return state.state;
+}
+
 export type LibrusConfigErrorCode = "no_device" | "multiple_devices" | "device_missing";
 
 /**

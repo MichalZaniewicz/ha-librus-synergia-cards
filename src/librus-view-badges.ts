@@ -7,6 +7,7 @@ import {
   LIBRUS_PLATFORM,
   LibrusConfigError,
   UNAVAILABLE,
+  currentSubject,
   deviceName,
   findLibrusDeviceIds,
   mapByTranslationKey,
@@ -298,7 +299,7 @@ export class LibrusNowBadge extends LibrusBadgeBase {
   protected view(hass: LibrusHass, map: Record<string, string>): BadgeView | null {
     const now = new Date();
     const current = map.current_lesson ? hass.states[map.current_lesson] : undefined;
-    if (current && !UNAVAILABLE.has(current.state)) {
+    if (current && currentSubject(current)) {
       const minutes = minutesUntil(current.attributes.end as string | undefined, now);
       if (minutes !== undefined) {
         return {
