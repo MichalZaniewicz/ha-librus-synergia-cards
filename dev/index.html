@@ -977,7 +977,8 @@
 
     // Proposed grades (integration 0.12.63+): semester proposals for all but
     // three subjects - one lower than the forecast, one higher, the rest the
-    // same. Teachers' names are made up.
+    // same. One of those three got its semester grade without a proposal.
+    // Teachers' names are made up.
     const proposalRows = [];
     const proposalWaiting = [];
     MOCK_FORECASTS.forEach((f, i) => {
@@ -995,6 +996,8 @@
         to_next_grade: f.next_grade_at != null ? Math.round(Math.max(f.next_grade_at - f.average, 0) * 100) / 100 : null,
       });
     });
+    const givenOutright = MOCK_FORECASTS[MOCK_FORECASTS.length - 1];
+    states[`sensor.subject_${givenOutright.subject_id}_average`].attributes.semester_grade = String(givenOutright.predicted);
     proposalRows.sort((a, b) => ["lower", "higher", "same"].indexOf(a.comparison) - ["lower", "higher", "same"].indexOf(b.comparison));
     const proposalAverage = Math.round((proposalRows.reduce((s, p) => s + Number(p.proposed), 0) / proposalRows.length) * 100) / 100;
     addEntity("sensor.proposed_grades", "proposed_grades", {
