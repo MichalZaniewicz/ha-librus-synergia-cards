@@ -8,6 +8,9 @@ import { librusTokens, librusSharedStyles } from "./utils/style-tokens";
 import { UNAVAILABLE } from "./utils/entities";
 import { t } from "./utils/localize";
 import { formatDate, formatNumber } from "./utils/format";
+import { gradeNumber } from "./utils/grade-math";
+
+type Comparison = "lower" | "same" | "higher";
 
 /** One entry of the Proposed grades sensor's `subjects` (integration 0.12.64+). */
 interface ProposalRow {
@@ -22,7 +25,7 @@ interface ProposalRow {
   average?: number | null;
   /** Point-graded subject: its percentage (then `average` is one too). */
   percentage?: number | null;
-  comparison?: "lower" | "same" | "higher" | null;
+  comparison?: Comparison | null;
   to_next_grade?: number | null;
 }
 
@@ -34,10 +37,14 @@ interface ForecastRow {
   percentage?: number | null;
 }
 
-/** Rows of the table: a proposal, or a subject still waiting for one. */
+/** Rows of the table: a proposal, a grade given without one, or a subject
+ * still waiting. */
 interface Row {
   subject: string;
   proposal?: ProposalRow;
+  /** The grade already given in a subject nobody proposed one in. */
+  given?: string;
+  comparison?: Comparison | null;
   predicted?: number | null;
   average?: number | null;
   percentage?: number | null;
@@ -47,12 +54,35 @@ interface Row {
 // integration's own close_to_next_grade line.
 const CLOSE = 0.1;
 
+// The integration's order of the proposals: lower than the forecast first.
+const ORDER: Record<Comparison, number> = { lower: 0, same: 1, higher: 2 };
+
+/** A given grade against the forecast, the way the integration compares a
+ * proposal: by its whole grade, nothing for "nk", "zw"... */
+function compareToForecast(grade: string, predicted: number | null | undefined): Comparison | null {
+  const digit = /[1-6]/.exec(grade);
+  if (!digit || typeof predicted !== "number") return null;
+  const diff = Number(digit[0]) - predicted;
+  return diff < 0 ? "lower" : diff > 0 ? "higher" : "same";
+}
+
+/** The mean of the proposed and the given grades in the column. */
+function columnAverage(rows: Row[]): number | null {
+  const grades = rows
+    .map((r) => gradeNumber(r.proposal?.proposed ?? r.given ?? ""))
+    .filter((g): g is number => g !== undefined);
+  return grades.length ? grades.reduce((sum, g) => sum + g, 0) / grades.length : null;
+}
+
 /**
  * "Propozycje ocen" (mockup variant B, approved 2026-12-12): the teachers'
  * semester or year-end grade proposals as a report card table, next to the
  * forecast from the averages. Orange = lower than the forecast, blue =
- * higher, a dashed "-" = not given yet. Reads the integration's Proposed
- * grades sensor, and the Grade forecast sensor for subjects still waiting.
+ * higher, a dashed "-" = not given yet. A teacher can also give the grade
+ * without proposing one first: the column then shows that grade, outlined.
+ * Reads the integration's Proposed grades sensor, the Grade forecast sensor
+ * for subjects without a proposal and the subject sensors for the grades
+ * given.
  */
 @customElement("librus-grade-proposals-card")
 export class LibrusGradeProposalsCard extends LibrusBaseCard {
@@ -81,7 +111,7 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
 
     const resolved = this._resolveEntities();
     if ("error" in resolved) return resolved.error;
-    const { map } = resolved;
+    const { deviceId, map } = resolved;
     const hass = this.hass;
     const icon = "mdi:file-certificate-outline";
 
@@ -92,11 +122,13 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
     const proposals = ((sensor.attributes.subjects as ProposalRow[] | undefined) ?? []).filter(
       (p) => p && typeof p.subject === "string"
     );
-    if (proposals.length === 0) {
+    const final = sensor.attributes.kind === "final";
+    const given = this._givenWithoutProposal(deviceId, final ? "final_grade" : "semester_grade", proposals);
+    if (proposals.length === 0 && given.length === 0) {
       return this._message(icon, t(hass, "card.grade_proposals.empty"), t(hass, "card.grade_proposals.empty_hint"));
     }
 
-    // Subjects still waiting take their forecast from the Grade forecast sensor.
+    // Subjects without a proposal take their forecast from the Grade forecast sensor.
     const forecast = map.grade_forecast ? hass.states[map.grade_forecast] : undefined;
     const forecasts = new Map<string, ForecastRow>();
     for (const f of (forecast?.attributes.subjects as ForecastRow[] | undefined) ?? []) {
@@ -105,33 +137,53 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
     const waiting = ((sensor.attributes.without_proposal as string[] | undefined) ?? []).filter(
       (s) => typeof s === "string"
     );
+    // No proposal is coming any more where the grade itself is given.
+    for (const g of given) {
+      const at = waiting.indexOf(g.subject);
+      if (at !== -1) waiting.splice(at, 1);
+    }
+    const withForecast = (subject: string): Row => {
+      const f = forecasts.get(subject);
+      return { subject, predicted: f?.predicted, average: f?.average, percentage: f?.percentage };
+    };
 
-    const rows: Row[] = [
+    const settled: Row[] = [
       ...proposals.map((p) => ({
         subject: p.subject,
         proposal: p,
+        comparison: p.comparison,
         predicted: p.predicted,
         average: p.average,
         percentage: p.percentage,
       })),
-      ...waiting.map((s) => {
-        const f = forecasts.get(s);
-        return { subject: s, predicted: f?.predicted, average: f?.average, percentage: f?.percentage };
+      ...given.map((g) => {
+        const row = withForecast(g.subject);
+        return { ...row, given: g.grade, comparison: compareToForecast(g.grade, row.predicted) };
       }),
     ];
+    settled.sort(
+      (a, b) => ORDER[a.comparison ?? "same"] - ORDER[b.comparison ?? "same"] || a.subject.localeCompare(b.subject)
+    );
+    const rows: Row[] = [...settled, ...waiting.map(withForecast)];
     const total = rows.length;
-    const average = typeof sensor.attributes.average === "number" ? sensor.attributes.average : null;
-    const final = sensor.attributes.kind === "final";
+    // The mean of the column: the integration's while it holds proposals only.
+    const average = given.length
+      ? columnAverage(settled)
+      : typeof sensor.attributes.average === "number"
+        ? sensor.attributes.average
+        : null;
     const fmtAvg = (v: number) =>
       formatNumber(v, hass.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
     const kindText = t(hass, final ? "card.grade_proposals.kind_final" : "card.grade_proposals.kind_semester");
     const subtitle =
       average !== null
-        ? `${kindText} · ${t(hass, "card.grade_proposals.average", { avg: fmtAvg(average) })}`
+        ? `${kindText} · ${t(hass, given.length ? "card.grade_proposals.average_all" : "card.grade_proposals.average", {
+            avg: fmtAvg(average),
+          })}`
         : kindText;
-    const lower = proposals.filter((p) => p.comparison === "lower").length;
-    const higher = proposals.filter((p) => p.comparison === "higher").length;
+    const lower = settled.some((r) => r.comparison === "lower");
+    const higher = settled.some((r) => r.comparison === "higher");
 
     return html`
       <ha-card class="static">
@@ -145,10 +197,12 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
 
         <div class="progress">
           <div class="prow">
-            <span>${t(hass, "card.grade_proposals.given_so_far")}</span>
-            <b>${t(hass, "card.grade_proposals.n_of_m", { n: proposals.length, m: total })}</b>
+            <span
+              >${t(hass, given.length ? "card.grade_proposals.given_so_far_all" : "card.grade_proposals.given_so_far")}</span
+            >
+            <b>${t(hass, "card.grade_proposals.n_of_m", { n: settled.length, m: total })}</b>
           </div>
-          <div class="pbar"><span style="width:${(proposals.length / Math.max(total, 1)) * 100}%"></span></div>
+          <div class="pbar"><span style="width:${(settled.length / Math.max(total, 1)) * 100}%"></span></div>
         </div>
 
         <div class="table" role="table">
@@ -170,9 +224,27 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
     `;
   }
 
+  /** Subjects whose grade for this period is given although nobody proposed
+   * one, from the subject sensors. */
+  private _givenWithoutProposal(
+    deviceId: string,
+    attribute: "semester_grade" | "final_grade",
+    proposals: ProposalRow[]
+  ): { subject: string; grade: string }[] {
+    return this._resolveAllByTranslationKey(deviceId, "subject_average").flatMap(({ entityId, subject, subjectId }) => {
+      const grade = this.hass!.states[entityId]?.attributes[attribute];
+      if (typeof grade !== "string" || !grade) return [];
+      const proposed = proposals.some((p) =>
+        p.subject_id !== undefined && subjectId !== undefined ? p.subject_id === subjectId : p.subject === subject
+      );
+      return proposed ? [] : [{ subject, grade }];
+    });
+  }
+
   private _row(r: Row): TemplateResult {
     const hass = this.hass!;
     const p = r.proposal;
+    const grade = p?.proposed ?? r.given;
     const forecastValue =
       typeof r.percentage === "number"
         ? `${formatNumber(r.percentage, hass.language, { maximumFractionDigits: 1 })} %`
@@ -193,21 +265,25 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
         ]
           .filter(Boolean)
           .join("\n")
-      : `${r.subject}: ${t(hass, "card.grade_proposals.legend_none")}`;
+      : r.given
+        ? `${r.subject}: ${r.given}\n${t(hass, "card.grade_proposals.given_already")}`
+        : `${r.subject}: ${t(hass, "card.grade_proposals.legend_none")}`;
 
     return html`
-      <div class="tr ${p ? "" : "waiting"}" role="row" title=${tooltip}>
+      <div class="tr ${grade ? "" : "waiting"}" role="row" title=${tooltip}>
         <span class="subj" role="cell">
           <span class="name">${r.subject}</span>
           ${p?.given
             ? html`<span class="sub">${t(hass, "card.grade_proposals.given", { grade: p.given })}</span>`
-            : close !== null
-              ? html`<span class="sub close"
-                  >${t(hass, "card.grade_proposals.close", {
-                    d: formatNumber(close, hass.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-                  })}</span
-                >`
-              : nothing}
+            : r.given
+              ? html`<span class="sub">${t(hass, "card.grade_proposals.given_already")}</span>`
+              : close !== null
+                ? html`<span class="sub close"
+                    >${t(hass, "card.grade_proposals.close", {
+                      d: formatNumber(close, hass.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                    })}</span
+                  >`
+                : nothing}
         </span>
         <span class="fc c" role="cell">
           ${typeof r.predicted === "number"
@@ -215,8 +291,8 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
             : html`<span>–</span>`}
         </span>
         <span class="c" role="cell">
-          ${p
-            ? html`<span class="chip ${p.comparison ?? "same"}">${p.proposed}</span>`
+          ${grade
+            ? html`<span class="chip ${r.comparison ?? "same"} ${r.given ? "given" : ""}">${grade}</span>`
             : html`<span class="chip none">–</span>`}
         </span>
       </div>
@@ -343,6 +419,12 @@ export class LibrusGradeProposalsCard extends LibrusBaseCard {
       .chip.higher {
         background: var(--gp-higher);
         color: #fff;
+      }
+      /* Given, not just proposed. An outline, so it goes with every colour
+         above (and e-ink, which has no shadows). */
+      .chip.given {
+        outline: 1.5px solid var(--lc-brand);
+        outline-offset: 2px;
       }
       .chip.none {
         background: transparent;
